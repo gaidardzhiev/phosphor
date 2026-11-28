@@ -1,677 +1,76 @@
-<!DOCTYPE html><html lang=en><head><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title>root@cellOS</title><style>@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url('https://fonts.gstatic.com/s/vt323/v17/pxiKyp0ihIEF2hsYHpT2dkNE.woff2') format('woff2')}*{margin:0;padding:0;box-sizing:border-box}:root{--g:#00ff41;--gd:#00aa2b;--bg:#000500;--glow:0 0 2px #00ff41,0 0 8px #00ff41,0 0 20px rgba(0,255,65,0.4)}html,body{width:100%;height:100%;min-height:100%;background:#000;overflow:hidden;-webkit-text-size-adjust:100%}#crt{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}#screen{position:relative;width:100%;height:100%;max-width:1200px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}#screen::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.18) 0px,rgba(0,0,0,0.18) 1px,transparent 1px,transparent 3px);pointer-events:none;z-index:10}#screen::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.7) 100%);pointer-events:none;z-index:11}#grain{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:12;opacity:.035}#flicker{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:13;animation:flk 9s ease-in-out infinite}@keyframes flk{0%,100%{opacity:1}49%{opacity:.97}51%{opacity:1}74%{opacity:.98}75%{opacity:1}}#terminal{position:relative;z-index:20;flex:1;padding:24px 28px;overflow-y:auto;overflow-x:hidden;font-family:'VT323',monospace;font-size:18px;color:var(--g);text-shadow:var(--glow);line-height:1.5;scrollbar-width:none}#terminal::-webkit-scrollbar{display:none}.line{white-space:pre-wrap;word-break:break-all;min-height:1.5em}.dim{color:var(--gd);text-shadow:0 0 2px var(--gd)}.bright{color:#80ffaa;text-shadow:0 0 2px #80ffaa,0 0 10px rgba(0,255,65,.6)}.ok-line{color:var(--g)}.err{color:#ff4444;text-shadow:0 0 4px #ff4444}.dir{color:#80ffaa;text-shadow:0 0 4px rgba(0,255,65,.5)}.exe{color:#ffff80;text-shadow:0 0 4px rgba(255,255,0,.4)}.lnk{color:#80eeff;text-shadow:0 0 4px rgba(0,200,255,.4)}#inputline{display:flex;align-items:center;padding:4px 28px 20px;font-family:'VT323',monospace;font-size:18px;color:var(--g);text-shadow:var(--glow);position:relative;z-index:20}#prompt{white-space:pre;flex-shrink:0}#userinput{background:transparent;border:none;outline:none;color:var(--g);font-family:'VT323',monospace;font-size:18px;text-shadow:var(--glow);caret-color:transparent;flex:1;min-width:0}#cursor{display:inline-block;width:10px;height:18px;background:var(--g);box-shadow:var(--glow);animation:blink 530ms step-end infinite;vertical-align:text-bottom;margin-left:1px;flex-shrink:0}@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}#inputrow{display:flex;align-items:center;flex:1}@keyframes phosphor{from{opacity:0;text-shadow:0 0 14px #00ff41,0 0 32px rgba(0,255,65,.9)}to{opacity:1;text-shadow:var(--glow)}}.nl{animation:phosphor 90ms ease-out forwards}</style></head><body>
+<!DOCTYPE html>
+<!--
+  Copyright (C) 2026 Ivan Gaydardzhiev
+  Licensed under the GPL-3.0-only
+  SPDX-License-Identifier: GPL-3.0-only
+-->
+<html lang=en><head><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><title></title><style>@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url('https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isfFJU.woff2') format('woff2')}*{margin:0;padding:0;box-sizing:border-box}:root{--g:#00ff41;--gd:#00aa2b;--bg:#000500;--glow:0 0 2px #00ff41,0 0 8px #00ff41,0 0 20px rgba(0,255,65,0.4)}html,body{width:100%;height:100%;min-height:100%;background:#000;overflow:hidden;-webkit-text-size-adjust:100%}#crt{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}#screen{position:relative;width:100%;height:100%;max-width:1200px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}#screen::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.18) 0px,rgba(0,0,0,0.18) 1px,transparent 1px,transparent 3px);pointer-events:none;z-index:10}#screen::after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,0.7) 100%);pointer-events:none;z-index:11}#grain{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:12;opacity:.035}#flicker{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:13;animation:flk 9s ease-in-out infinite}@keyframes flk{0%,100%{opacity:1}49%{opacity:.97}51%{opacity:1}74%{opacity:.98}75%{opacity:1}}#terminal{position:relative;z-index:20;flex:1;padding:24px 28px;overflow-y:auto;overflow-x:hidden;font-family:'VT323',monospace;font-size:18px;color:var(--g);text-shadow:var(--glow);line-height:1.5;scrollbar-width:none}#terminal::-webkit-scrollbar{display:none}.line{white-space:pre-wrap;word-break:break-all;min-height:1.5em}.dim{color:var(--gd);text-shadow:0 0 2px var(--gd)}.bright{color:#80ffaa;text-shadow:0 0 2px #80ffaa,0 0 10px rgba(0,255,65,.6)}.ok-line{color:var(--g)}.err{color:#ff4444;text-shadow:0 0 4px #ff4444}.dir{color:#80ffaa;text-shadow:0 0 4px rgba(0,255,65,.5)}.exe{color:#ffff80;text-shadow:0 0 4px rgba(255,255,0,.4)}.lnk{color:#80eeff;text-shadow:0 0 4px rgba(0,200,255,.4)}#inputline{display:flex;align-items:center;padding:4px 28px 20px;font-family:'VT323',monospace;font-size:18px;color:var(--g);text-shadow:var(--glow);position:relative;z-index:20}#prompt{white-space:pre;flex-shrink:0}#userinput{background:transparent;border:none;outline:none;color:var(--g);font-family:'VT323',monospace;font-size:18px;text-shadow:var(--glow);caret-color:transparent;flex:1;min-width:0}#cursor{display:inline-block;width:10px;height:18px;background:var(--g);box-shadow:var(--glow);animation:blink 530ms step-end infinite;vertical-align:text-bottom;margin-left:1px;flex-shrink:0}@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}#inputrow{display:flex;align-items:center;flex:1}@keyframes phosphor{from{opacity:0;text-shadow:0 0 14px #00ff41,0 0 32px rgba(0,255,65,.9)}to{opacity:1;text-shadow:var(--glow)}}.nl{animation:phosphor 90ms ease-out forwards}</style></head><body>
+<script src="src/lib.js"></script>
+<script src="src/9p.js"></script>
+<script src="src/store.js"></script>
+<style>
+#vim{position:absolute;top:0;left:0;right:0;bottom:0;z-index:20;display:none;flex-direction:column;font-family:'VT323',monospace;font-size:18px;line-height:1.5;color:var(--g);text-shadow:var(--glow);padding:12px 28px 16px;background:var(--bg)}
+#vtext{flex:1;min-height:0;overflow:hidden;white-space:pre;tab-size:8;-moz-tab-size:8}
+.vl{height:1.5em;overflow:hidden}
+.vcur{background:var(--g);color:var(--bg);text-shadow:none}
+.vcur.ins{background:transparent;color:inherit;text-shadow:inherit;box-shadow:-2px 0 0 var(--g)}
+.vtil{color:var(--gd);text-shadow:0 0 2px var(--gd)}
+.vnr{color:var(--gd);text-shadow:0 0 2px var(--gd)}
+#vstat{background:var(--g);color:var(--bg);text-shadow:none;padding:0 6px;display:flex;justify-content:space-between;white-space:pre;height:1.5em;overflow:hidden}
+#vcmd{height:1.5em;white-space:pre;overflow:hidden}
+#vkb{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;font-size:16px}
+#vesc{display:none;cursor:pointer}
+.vstatrow{background:var(--g);color:var(--bg);text-shadow:none}
+#vtext .vl{white-space:pre}
+.vtagrow{color:var(--gd);box-shadow:inset 0 -1px 0 var(--gd)}
+.vtagdirty{color:var(--g)}
+@media (pointer:coarse){#vesc{display:inline}}
+canvas.pic{display:block;margin:6px 0;max-width:100%;image-rendering:pixelated;box-shadow:0 0 8px rgba(0,255,65,.25)}
+#screen.bell #terminal,#screen.bell #vim{filter:brightness(1.8)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:pre-wrap}
+#keyrow{display:none;position:relative;z-index:20;gap:6px;padding:0 12px 10px;flex-wrap:wrap;font-family:'VT323',monospace;font-size:18px}
+#keyrow button{background:transparent;color:var(--g);border:1px solid var(--gd);text-shadow:var(--glow);font:inherit;padding:2px 10px;min-width:44px;min-height:36px;border-radius:2px}
+#keyrow button.on{background:var(--g);color:var(--bg);text-shadow:none}
+@media (pointer:coarse){#keyrow{display:flex}}
+</style>
 <div id=crt>
   <canvas id=grain></canvas>
   <div id=screen>
     <div id=flicker></div>
-    <div id=terminal></div>
+    <div id=terminal role=log aria-label="terminal output"></div>
+    <div id=live class=sr role=log aria-live=polite aria-relevant=additions></div>
     <div id=inputline style=display:none>
       <span id=prompt></span>
       <div id=inputrow>
-        <input id=userinput type=text autocomplete=off autocorrect=off autocapitalize=off spellcheck=false>
+        <input id=userinput type=text aria-label="command line" autocomplete=off autocorrect=off autocapitalize=off spellcheck=false>
         <span id=cursor></span>
       </div>
     </div>
+    <div id=keyrow role=toolbar aria-label="keys a phone keyboard lacks"><button data-k=Escape>Esc</button><button data-k=Ctrl>Ctrl</button><button data-k=Tab>Tab</button><button data-k=ArrowUp aria-label=up>&uarr;</button><button data-k=ArrowDown aria-label=down>&darr;</button><button data-c="|">|</button><button data-c="/">/</button><button data-c="-">-</button><button data-c="$">$</button><button data-c="{">{</button><button data-c="}">}</button></div>
+    <div id=vim>
+      <div id=vtext></div>
+      <div id=vstat><span id=vsl></span><span id=vesc>[ESC]</span><span id=vsr></span></div>
+      <div id=vcmd></div>
+      <textarea id=vkb autocomplete=off autocorrect=off autocapitalize=off spellcheck=false></textarea>
+    </div>
   </div>
 </div>
-<script>
-const T=document.getElementById('terminal');
-const IL=document.getElementById('inputline');
-const PR=document.getElementById('prompt');
-const UI=document.getElementById('userinput');
-const GR=document.getElementById('grain');
-const GC=GR.getContext('2d');
-
-function drawGrain(){GR.width=window.innerWidth;GR.height=window.innerHeight;const id=GC.createImageData(GR.width,GR.height);const d=id.data;for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=0;d[i+1]=v;d[i+2]=0;d[i+3]=12;}GC.putImageData(id,0,0);}
-drawGrain();setInterval(drawGrain,120);window.addEventListener('resize',drawGrain);
-
-function getArch(){const u=navigator.userAgent;if(/arm64|aarch64/i.test(u))return'aarch64';if(/armv8|armv7/i.test(u))return'armv8l';if(/x86_64|Win64|WOW64/i.test(u))return'x86_64';if(/i686|i386/i.test(u))return'i686';if(/iPhone|iPad/i.test(u))return'arm64';return'x86_64';}
-function getOS(){const u=navigator.userAgent;if(/Windows/i.test(u))return'Windows';if(/Android/i.test(u))return'Android';if(/iPhone|iPad/i.test(u))return'iOS';if(/Mac/i.test(u))return'macOS';if(/Linux/i.test(u))return'Linux';return'Unknown';}
-function getBrowser(){const u=navigator.userAgent;if(/Firefox\/(\S+)/.test(u))return'Firefox/'+u.match(/Firefox\/(\S+)/)[1];if(/Chrome\/(\S+)/.test(u))return'Chrome/'+u.match(/Chrome\/(\S+)/)[1];if(/Safari\/(\S+)/.test(u))return'Safari';return'Browser';}
-const ARCH=getArch(),CORES=navigator.hardwareConcurrency||4,NOW=new Date();
-const UNAME=`CellOS 0.1.0-proof #E7 SMP ${NOW.toDateString()} ${ARCH} ${getBrowser()} ${getOS()} GNU/Linux`;
-
-function println(txt,cls){return new Promise(r=>{const d=document.createElement('div');d.className='line nl'+(cls?' '+cls:'');d.textContent=txt===undefined?'':txt;T.appendChild(d);T.scrollTop=T.scrollHeight;setTimeout(r,0);});}
-function typewrite(txt,cls,speed){return new Promise(r=>{const d=document.createElement('div');d.className='line'+(cls?' '+cls:'');T.appendChild(d);T.scrollTop=T.scrollHeight;let i=0;function tick(){if(i<txt.length){d.textContent=txt.slice(0,++i);T.scrollTop=T.scrollHeight;setTimeout(tick,speed||45);}else r();}tick();});}
-
-let _bt=0;
-function mktime(){_bt+=Math.random()*.38+.04;return'['+(_bt.toFixed(6)).padStart(12,' ')+']';}
-function okln(s){return{t:'         [  OK  ] Started '+s+'.',c:'ok-line'};}
-
-const FS={
-  type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',
-  content:{
-    bin:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:01',content:{
-      sh:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:34128,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# cellOS sh — minimal POSIX shell\n# built on libc ARMv8 AArch32 hard-float\n# syscall stubs via svc #0'},
-      ls:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:18432,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox ls — list directory contents'},
-      cat:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:9216,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox cat — concatenate and print files'},
-      cd:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# cd — change directory (shell builtin)'},
-      pwd:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# pwd — print working directory'},
-      echo:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox echo'},
-      grep:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:22528,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox grep — pattern matching'},
-      ps:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:14336,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox ps — process status'},
-      file:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:11264,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox file — determine file type'},
-      bf:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:28672,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# bf — brainfuck interpreter\n# usage: bf <file.bf> [input]\n# runs BF source against the fake filesystem'},
-      uname:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:6144,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox uname'},
-      whoami:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox whoami'},
-      id:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:5120,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox id'},
-      man:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:8192,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# man — display manual pages'},
-      readelf:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:19456,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox readelf — ELF64 header inspector'},
-      systrace:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:17408,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox systrace — syscall tracer'},
-      mem:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:8192,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# oldbox mem — memory usage inspector'},
-      help:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:01',content:'#!/bin/sh\n# help — list available commands'},
-    }},
-    boot:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-      'cell_os.elf':{type:'x',perm:'-rwxr-xr-x',own:'root root',size:2097152,mtime:'Jan  1 00:00',content:'ELF64 — cell_os microkernel\narch:   x86-64 / arm64\nstage:  BIOS stage1 \u2192 stage2 \u2192 long mode handoff\nproof:  #E0\u2013#E10 deterministic chain on every boot\nhash:   sha256:e3b0c44298fc1c149afb4c8996fb92427ae41e4649b934ca495991b7852b855'},
-      'grub.cfg':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'set timeout=0\nset default=0\nmenuentry "CellOS 0.1.0-proof" {\n  multiboot2 /boot/cell_os.elf\n  boot\n}'},
-      'MANIFEST':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'# cellOS MANIFEST \u2014 reproducible build\nSOURCE_DATE_EPOCH=1700000000\nphenotype_hash=sha256:4d7e9f2a1b8c3e6f0a2d5b9c8e1f4a7d\nkernel=cell_os.elf\nstage1=boot/stage1.bin\nstage2=boot/stage2.bin\nstatus=CLEAN'},
-    }},
-    etc:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-      passwd:{type:'f',perm:'-rw-r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',content:'root:x:0:0:root:/root:/bin/sh\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n# there is no /usr/sbin here. there is no safety net.\n# trust nothing. verify everything.\n# \u2014 cell_os security model'},
-      shadow:{type:'f',perm:'-rw-------',own:'root root',size:128,mtime:'Jan  1 00:00',content:'root:$6$cellOS$proofchain_verified_no_password_needed:19000:0:99999:7:::'},
-      hostname:{type:'f',perm:'-rw-r--r--',own:'root root',size:8,mtime:'Jan  1 00:00',content:'cellOS'},
-      'os-release':{type:'f',perm:'-rw-r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',content:'NAME="CellOS"\nVERSION="0.1.0-proof"\nID=cellos\nID_LIKE=linux\nPRETTY_NAME="CellOS 0.1.0-proof"\nBUILD_TYPE=reproducible\nPROOF_CHAIN=#E10\nHOME_URL=https://github.com/gaidardzhiev'},
-      fstab:{type:'f',perm:'-rw-r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',content:'# <device>  <mount>  <type>  <options>  <dump>  <pass>\n/dev/sda1   /        ext4    ro,errors=remount-ro  0  1\ntmpfs       /tmp     tmpfs   defaults              0  0\nproc        /proc    proc    defaults              0  0'},
-      'proof.conf':{type:'f',perm:'-rw-------',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# cell_os proof chain configuration\nCHAIN_DEPTH=10\nALGO=sha256\nVERIFY_ON_BOOT=true\nHALT_ON_FAILURE=true\nEMIT_PHENOTYPE=true\nSOURCE_DATE_EPOCH_ENFORCE=true'},
-    }},
-    proc:{type:'d',perm:'dr-xr-xr-x',own:'root root',size:0,mtime:'Jan  1 00:00',content:{
-      '1':{type:'d',perm:'dr-xr-xr-x',own:'root root',size:0,mtime:'Jan  1 00:00',content:{
-        cmdline:{type:'f',perm:'-r--r--r--',own:'root root',size:64,mtime:'Jan  1 00:00',content:'/sbin/init'},
-        status:{type:'f',perm:'-r--r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'Name:\tinit\nPid:\t1\nPPid:\t0\nState:\tS (sleeping)\nVmRSS:\t1024 kB\nThreads:\t1'},
-      }},
-      cpuinfo:{type:'f',perm:'-r--r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:`processor\t: 0\nvendor_id\t: cellOS\nmodel name\t: CellOS proof-core\narch\t\t: ${ARCH}\ncores\t\t: ${CORES}\ncache size\t: verified\nflags\t\t: proof_chain organelle_subsystem qos_token_bucket`},
-      meminfo:{type:'f',perm:'-r--r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'MemTotal:       262144 kB\nMemFree:        131072 kB\nMemAvailable:   196608 kB\nBuffers:         16384 kB\nCached:          32768 kB\nSwapTotal:           0 kB\nSwapFree:            0 kB'},
-      version:{type:'f',perm:'-r--r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',content:`Linux version CellOS 0.1.0-proof #E10 SMP ${NOW.toDateString()} (root@cellOS)`},
-    }},
-    dev:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-      null:{type:'f',perm:'crw-rw-rw-',own:'root root',size:0,mtime:'Jan  1 00:00',content:''},
-      zero:{type:'f',perm:'crw-rw-rw-',own:'root root',size:0,mtime:'Jan  1 00:00',content:''},
-      random:{type:'f',perm:'crw-rw-rw-',own:'root root',size:0,mtime:'Jan  1 00:00',content:'# hardware entropy via RDRAND \u2014 NIST SP 800-90A\n# see: /root/src/prand/'},
-      urandom:{type:'l',perm:'lrwxrwxrwx',own:'root root',size:7,mtime:'Jan  1 00:00',link:'/dev/random',content:''},
-      tty1:{type:'f',perm:'crw--w----',own:'root root',size:0,mtime:'Jan  1 00:00',content:'# this terminal. you are here.'},
-    }},
-    root:{type:'d',perm:'drwx------',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-      '.bashrc':{type:'f',perm:'-rw-r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',hidden:true,content:'# .bashrc \u2014 root shell config\nexport PS1="root@cellOS:\\w# "\nexport PATH=/bin:/usr/bin\nexport EDITOR=vi\nalias ll="ls -la"\nalias grep="grep --color=auto"'},
-      '.proof_history':{type:'f',perm:'-rw-------',own:'root root',size:512,mtime:'Jan  1 00:00',hidden:true,content:'# proof chain verification history\n2024-01-01 00:00:00 #E0  OK sha256:4d7e...\n2024-01-01 00:00:01 #E1  OK sha256:9f2a...\n2024-01-01 00:00:02 #E2  OK sha256:1b8c...\n2024-01-01 00:00:03 #E3  OK sha256:3e6f...\n2024-01-01 00:00:04 #E4  OK sha256:0a2d...\n2024-01-01 00:00:05 #E5  OK sha256:5b9c...\n2024-01-01 00:00:06 #E6  OK sha256:8e1f...\n2024-01-01 00:00:07 #E7  OK sha256:4a7d...\n2024-01-01 00:00:08 #E8  OK sha256:2e9b...\n2024-01-01 00:00:09 #E9  OK sha256:7c3d...\n2024-01-01 00:00:10 #E10 OK sha256:1f6a... VERIFIED'},
-      '.secrets':{type:'d',perm:'drwx------',own:'root root',size:4096,mtime:'Jan  1 00:00',hidden:true,content:{
-        'README':{type:'f',perm:'-rw-------',own:'root root',size:256,mtime:'Jan  1 00:00',content:'you found it.\n\nthere is no prize. the prize was reading this far.\n\nif you know what crt0trust does, you already understand\nwhy there is no safe software. only verified software.\n\n\u2014 ivan'},
-        'thompson.txt':{type:'f',perm:'-rw-------',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'"You can\'t trust code that you did not totally create yourself."\n\u2014 Ken Thompson, Reflections on Trusting Trust, 1984\n\nthis is not paranoia. this is engineering.\n\ncrt0trust embeds a reverse shell in ARMv8l crt0 startup assembly.\nit executes before main().\nstrace confirms payload execution before your program runs.\nyou will never see it coming unless you read every byte.\n\nsee: /root/src/crt0trust/'},
-        'rop_notes.txt':{type:'f',perm:'-rw-------',own:'root root',size:512,mtime:'Jan  1 00:00',content:'ARM32 ROP chain \u2014 stack buffer overflow \u2192 arbitrary code execution\nenv: Proot + Termux on Android\n\nsteps:\n  1. analyze overflow via GDB\n  2. gadget discovery: ropper\n  3. calculate stack frame offsets\n  4. construct chain\n  5. execute\n\n"understanding attacks is the only honest form of defense."'},
-        'suborn.txt':{type:'f',perm:'-rw-------',own:'root root',size:512,mtime:'Jan  1 00:00',content:'suborn \u2014 4.2KB Coreboot firmware implant\n\nexecutes in Coreboot ramstage at Ring -2 equivalent\nsurvives complete OS replacement\nnative TCP/IP stack with TLS 1.3\npolls hardware events: USB insert, network SYN, RTC alarm\ndispatches remote LLM commands via HTTPS/JSON-RPC\n32 hardcoded primitives: complete system domination\ninvisible to Ring 0 supervisors and endpoint detection tools\n\nthis is in .secrets for a reason.'},
-      }},
-      books:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-        'malloc_to_godel.txt':{type:'f',perm:'-rw-r--r--',own:'root root',size:2048,mtime:'Jan  1 00:00',content:'From malloc() to G\u00f6del: Building a Programming Language at the Limits of Computation\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\nA complete programming language interpreter built in C.\nEvery line visible. Every design decision explicit.\n\nPart I \u2014 The Machine\n  chapter 1: malloc() \u2014 the first allocation\n  chapter 2: lexer \u2014 turning source into tokens\n  chapter 3: recursive descent \u2014 parsing without magic\n  chapter 4: environments \u2014 how names find their values\n  chapter 5: closures \u2014 functions that remember\n\nPart II \u2014 The Limits\n  chapter 6: the halting problem \u2014 what no program can decide\n  chapter 7: G\u00f6del\'s incompleteness \u2014 what no system can prove\n  chapter 8: diagonalization \u2014 Cantor, Turing, Church, one argument\n  chapter 9: the boundary \u2014 reachable from a single malloc()\n\nThe boundary of what any machine can compute turns out to be\nreachable from a single malloc() call and a recursive descent parser.\n\namazon: https://www.amazon.com/dp/B0F6WLLGWP\ngithub: https://github.com/gaidardzhiev/slug'},
-        'cell_os_book.txt':{type:'f',perm:'-rw-r--r--',own:'root root',size:2048,mtime:'Jan  1 00:00',content:'Cell OS: An Operating Organism\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\nProof driven OS design. Architecture instead of authority.\nOrganisms instead of systems.\n\nA new architectural model where software behaves like life:\nborn, verified, expressed, repaired, and constrained\nby its own structure.\n\nBlending OS design, cryptographic verification, and biological\nmetaphor, the book presents a radical alternative to implicit trust:\nreplacing privilege with proof at every stage.\n\nKey concepts:\n  organelle subsystem \u2014 mitochondria / golgi / lysosome / peroxisome\n  proof chain         \u2014 #E0 through #E10, verified on every boot\n  phenotype hash      \u2014 deterministic identity of the running system\n  dual strand updater \u2014 atomic update with rollback\n  QoS token bucket    \u2014 resource fairness without a scheduler\n  channel graph       \u2014 structured IPC without shared memory\n\namazon: https://www.amazon.com/dp/B0GFD4PVH2\ngithub: https://github.com/gaidardzhiev/cell_os'},
-      }},
-      src:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-        cell_os:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:4096,mtime:'Jan  1 00:00',content:'# cell_os\n\nCell OS is a boot-to-proof microkernel that exercises its own BIOS-stage loaders,\nhandoff ABI, and kernel genes on x86_64 (PC BIOS) and arm64 (QEMU virt).\nIt emits a deterministic chain of #E0\u2026#E10 log markers, proving the substrate\nclassification, channel graph, organelles, IRQ bridge, update path, observability\nfeed, and release manifest. The same source tree builds the boot media, phenotypes,\nhost tools, and reproducible release tarballs.\n\nlang:   C, ASM, NASM, Make, Python, Shell\ntarget: x86-64 (PC BIOS) + arm64 (QEMU virt)\n\nsubsystems:\n  BIOS stage loaders    \u2014 16-bit real mode \u2192 32-bit protected \u2192 64-bit long mode\n  organelle subsystem   \u2014 mitochondria / golgi / lysosome / peroxisome\n  channel graph         \u2014 structured IPC, no shared memory\n  QoS token bucket      \u2014 per-channel rate limiting\n  IRQ bridge            \u2014 hardware interrupt routing\n  dual strand updater   \u2014 atomic update + rollback\n  parcel codec          \u2014 typed message framing\n  observability feed    \u2014 ring-buffered event stream\n  proof chain           \u2014 deterministic #E0\u2013#E10 on every boot\n\nreproducible:\n  SOURCE_DATE_EPOCH enforced\n  MANIFEST verified\n  phenotype hash stable across builds\n\namazon: https://www.amazon.com/dp/B0GFD4PVH2\ngithub: https://github.com/gaidardzhiev/cell_os'},
-        }},
-        slug:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:4096,mtime:'Jan  1 00:00',content:'# slug\n\nSlug is a minimalist, interpreted programming language written in C.\nFeatures a lexical analyzer, parser, environment management, and an interpreter\ncapable of evaluating expressions and statements including control flow,\nfunctions, and recursion.\n\nlang:   C, Make\n\nfeatures:\n  hand-written lexer\n  recursive descent parser\n  environment chain (lexical scoping)\n  tree-walking interpreter\n  first-class functions\n  closures\n  higher-order functions\n\nships with:\n  church_numerals.slg   \u2014 lambda calculus in slug\n  ackermann.slg         \u2014 Ackermann function\n  godel.slg             \u2014 G\u00f6del numbering + diagonalization\n  halting_paradox.slg   \u2014 halting problem via diagonalization\n  pure_diag.slg         \u2014 stack overflow as proof of undecidability\n  palindrome_checker.slg\u2014 general Turing machine simulator\n  collatz.slg           \u2014 Collatz conjecture counter\n  truth_table.slg       \u2014 De Morgan\'s law verification\n\nThe boundary of what Slug can express turns out to be precisely\nthe boundary between numbers and text.\n\namazon: https://www.amazon.com/dp/B0F6WLLGWP\ngithub: https://github.com/gaidardzhiev/slug'},
-          'church_numerals.slg':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# Church numerals in slug\nvar zero  = func(f, x) => x;\nvar one   = func(f, x) => f(x);\nvar two   = func(f, x) => f(f(x));\nvar succ  = func(n, f, x) => f(n(f, x));\nvar add   = func(m, n, f, x) => n(f, m(f, x));\nvar to_int = func(n) => n(func(x) => x + 1, 0);\nvar four  = func(f, x) => succ(three, f, x);\noutn(to_int(zero));\noutn(to_int(one));\noutn(to_int(four));'},
-          'halting_paradox.slg':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# halting paradox in slug\nvar halts = func(prog, input) => { false; };\nvar diagonal = func(f) => {\n    if (halts(f, f)) { diagonal(f); }\n    else { 0; }\n};\nvar paradox = func(haltFunc) => { diagonal(haltFunc); };\nvar result = paradox(diagonal);\noutn(result);'},
-        }},
-        snail:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'# snail\n\nSlug\'s full feature set compressed into extreme C preprocessor abuse.\nProduced as an obfuscated C entry.\n\nlang:   C, Make\n\n  28-entry perfect hash table for lexing\n  recursive descent in ~400 lines of dense C\n  macro indirection and self-referential data encoding\n  full closures, first-class functions, lexical scoping\n\nReads as noise. Runs as a language.\n\ngithub: https://github.com/gaidardzhiev/snail'},
-        }},
-        bfelfx64:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'# bfelfx64\n\nBrainfuck \u2192 x86-64 ELF compiler written in C.\nReads BF source one character at a time, emits raw x86-64 machine instructions.\nNo assembler. No libc. No linker.\n\nlang:   C, Make\n\n  loops via jump offset patching on a manual stack\n  30,000 byte tape in .bss\n  fully valid ELF64 executable\n  Linux syscalls for I/O and exit\n\ngithub: https://github.com/gaidardzhiev/bfelfx64'},
-          'hello.bf':{type:'f',perm:'-rw-r--r--',own:'root root',size:128,mtime:'Jan  1 00:00',content:'++++++++++[>+++++++>++++++++++>+++>+<<<<-]>++.>+.+++++++..+++.>++.<<+++++++++++++++.>.+++.------.--------.>+.>.'},
-          'echo.bf':{type:'f',perm:'-rw-r--r--',own:'root root',size:8,mtime:'Jan  1 00:00',content:',[.,]'},
-          'fib.bf':{type:'f',perm:'-rw-r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',content:'>++++++++++>+>+[[+++++[>++++++++<-]>.<++++++[>--------<-]+<<<]>.>>[[-]<[>+<-]>>[<<+>+>-]<[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>[-]>+>+<<<-[>+<-]]]]]]]]]]]+>>>]<<<]'},
-          'rot13.bf':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'-,+[-[>>++++[>++++++++<-]<+<-[>+>[->]<<-]<]>>[<-[>+<-]+>++>>>]<<<<<->->]>>[>[->]<<+>[<->-]>>]<<[>>+<-[>-]>[>,+]<<]>,]'},
-        }},
-        sh2elf:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'# sh2elf\n\nCompiles shell scripts into standalone ELF64 executables for Linux x86_64.\nEmits raw x86-64 machine code. No external assembler. No linker.\n\nlang:   C, Make\n\n  tokenizer, recursive descent parser, code generator\n  handles: pipelines, redirections, conditionals, built-ins\n  string pooling and relocation patching\n  wraps result in a minimal ELF64 binary\n\nusage:\n  ./sh2elf script.sh -o elf.out\n  ./elf.out\n\ngithub: https://github.com/gaidardzhiev/sh2elf'},
-        }},
-        elfsh:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# elfsh\n\nCompanion to sh2elf. Alternative shell \u2192 ELF64 compiler.\nSame goal, different code generation strategy.\n\nlang:   C, Make\n\ngithub: https://github.com/gaidardzhiev/elfsh'},
-        }},
-        linker0trust:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1536,mtime:'Jan  1 00:00',content:'# linker0trust\n\nDeliberately malicious ELF64 linker written in C.\nExposes the implicit trust placed in the linker toolchain.\n\nlang:   C, Make\n\n  appends a new PT_LOAD segment containing shellcode\n  hijacks the entry point to the payload\n  stub branch returns to original main() after payload runs\n  binary executes injected code invisibly before host program\n\nDemonstrates supply chain attacks at the toolchain level.\n\n"you trusted your linker. you shouldn\'t have."\n\ngithub: https://github.com/gaidardzhiev/linker0trust\n\nDISCLAIMER: educational and research purposes only.'},
-        }},
-        crt0trust:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1536,mtime:'Jan  1 00:00',content:'# crt0trust\n\nKen Thompson\'s Trusting Trust attack, implemented.\nReverse shell payload embedded in crt0 ARMv8l startup assembly.\nExecutes before main(). strace confirms payload execution.\n\nlang:   C, ASM, Make, Shell\n\nThe "Trusting Trust" attack operates at a profoundly low level\nby subverting the startup assembly itself to insert malicious code\nbefore the program begins. The compiler, the linker, and the loader\nare all clean. The attack lives in crt0.\n\n"You can\'t trust code that you did not totally create yourself."\n\u2014 Ken Thompson, 1984\n\ngithub: https://github.com/gaidardzhiev/crt0trust\n\nDISCLAIMER: educational and research purposes only.'},
-        }},
-        elfmutator:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:768,mtime:'Jan  1 00:00',content:'# elfmutator\n\nARM32 ELF binary injector.\n\nlang:   C, ASM, Make\n\n  appends shellcode payload as new loadable segment\n  redirects entry point to payload\n  patches stub branch to return to original main()\n  binary executes injected code invisibly before host program\n\n"The moral is obvious. You can\'t trust code that you did not\ntotally create yourself." \u2014 Ken Thompson, 1984\n\ngithub: https://github.com/gaidardzhiev/elfmutator\n\nDISCLAIMER: educational and research purposes only.'},
-        }},
-        rop:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:768,mtime:'Jan  1 00:00',content:'# rop\n\nARM32 Return Oriented Programming exploit PoC.\nStack buffer overflow \u2192 arbitrary code execution on ARM32 Linux.\nEnvironment: Proot + Termux on Android.\n\nlang:   C, ASM, Shell\n\n  vulnerable program: fixed-size buffer, no stack protection, non-PIE\n  analysis: GDB stack frame inspection\n  gadget discovery: ropper\n  chain construction: manual offset calculation\n  execution: arbitrary code via ROP\n\ngithub: https://github.com/gaidardzhiev/rop\n\nDISCLAIMER: educational and research purposes only.'},
-        }},
-        isol8r:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'# isol8r\n\nMinimal Linux namespace jail.\n\nlang:   C, Make, Shell\n\n  PID / mount / network / IPC / UTS / user namespace isolation\n  pivot_root\n  capability dropping\n  UID/GID remapping\n  seccomp syscall filtering\n  signal forwarding\n  resource limits (cgroups)\n\nComparable in scope to a lightweight container runtime.\nNo Docker. No runc. Just namespaces and pivot_root.\n\ngithub: https://github.com/gaidardzhiev/isol8r'},
-        }},
-        ring0fuzzer:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:768,mtime:'Jan  1 00:00',content:'# ring0fuzzer\n\nCPU instruction fuzzer kernel module for x86_64.\nFuzzes raw instructions deep in ring 0.\n\nlang:   C, Make\n\n  generates and executes randomized junk instructions on bare CPU\n  saves and restores every register before/after execution\n  traps #UD (invalid opcode), #GP, #SS, and other faults\n  logs surviving undocumented instructions\n  runs entirely in kernel space \u2014 no user space hand holding\n\nDangerous by design. For controlled environments only.\n\ngithub: https://github.com/gaidardzhiev/ring0fuzzer'},
-        }},
-        libc:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'# libc\n\nFrom scratch libc targeting ARMv8 AArch32 hard-float ABI.\n\nlang:   C, ASM, Make\n\n  printf/vprintf: %s %c %p %d %x %u\n  snprintf/vsnprintf: buffer-bounded formatting\n  fprintf/fputs: direct fd writes\n  malloc/calloc/realloc: free-list allocator with mmap support\n  syscall stubs: SVC 0 direct\n  crt0 startup code\n  linker script\n\nNo host libc. No dependencies.\nFreestanding. Linux ARM syscalls only.\n\ngithub: https://github.com/gaidardzhiev/libc'},
-        }},
-        tortoise:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:768,mtime:'Jan  1 00:00',content:'# tortoise\n\n16-bit CPU emulator with custom ISA and companion assembler.\n\nlang:   C, ASM, Make\n\n  fetch-decode-execute pipeline\n  8 general purpose 16-bit registers (R0\u2013R7)\n  flags register\n  64KB memory\n  subroutine call/return\n  simulated I/O\n\nassembler:\n  reads human-readable mnemonics\n  emits binary machine code\n  complete source-to-execution flow\n\ngithub: https://github.com/gaidardzhiev/tortoise'},
-        }},
-        oldbox:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'# oldbox\n\n45+ *nix utilities as individual standalone static binaries.\nUnlike BusyBox: no symlink dispatching, no argv[0] tricks.\nEach tool is its own binary. Install only what you need.\n\nlang:   C, Make, Shell\n\nincluded: ls grep ps file readelf systrace mem lsblk bundle\n          cat echo pwd id uname whoami wc head tail sort\n          cut tr sed find xargs env date sleep kill\n          chmod chown cp mv rm mkdir rmdir ln stat\n          df du mount umount dmesg hostname tree\n          ascii2hex hexdump xoda magic kmsg cmp\n          strings tee rev sync tty basename bundle\n          oldbox (dispatcher) and more\n\ngithub: https://github.com/gaidardzhiev/oldbox'},
-        }},
-        diff:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# diff\n\nHardware-accelerated diff for ARMv8 32-bit Linux.\n\nlang:   C, Make\n\n  ARMv8 CRC32 hardware instructions to hash lines\n  NEON SIMD intrinsics: 4-wide parallel hash comparison\n  fallback: vectorized byte comparison for collision verification\n  output: GNU unified diff format\n\ngithub: https://github.com/gaidardzhiev/diff'},
-        }},
-        duet:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# duet\n\nMinimalist dual-pane terminal file manager.\nImplemented via extreme C preprocessor abuse and pathological macros.\n\nlang:   C, Make\n\n  left pane: filesystem navigation\n  right pane: live preview\n    \u2014 directory listing\n    \u2014 text content\n    \u2014 sanitized binary dump for ELF executables\n  hjkl/arrows: navigation\n  .: toggle hidden files\n\ngithub: https://github.com/gaidardzhiev/duet'},
-        }},
-        prand:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# prand\n\nHardware random string generator using RDRAND CPU instruction.\nEntropy from thermal noise in CPU silicon.\nNIST SP 800-90A compliant.\n\nlang:   C\n\ngithub: https://github.com/gaidardzhiev/prand'},
-        }},
-        getprand:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# getprand\n\nPure ARMv7 assembly random string generator.\n32-character pseudo-random string via getrandom syscall.\nNo C runtime. No libc. syscall number 384 directly.\n\nlang:   ASM (ARMv7)\n\ngithub: https://github.com/gaidardzhiev/getprand'},
-        }},
-        terminax:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# terminax\n\nMinimal X11 terminal emulator built on Xlib.\n\nlang:   C, Xlib, Make\n\n  runs shell via pseudoterminal\n  line wrapping based on window width\n  infinite vertical scrollback\n  dynamic window resizing with automatic rewrapping\n  keyboard input forwarding\n\ngithub: https://github.com/gaidardzhiev/terminax'},
-        }},
-        syscalls:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# syscalls\n\n*nix utilities via raw ARMv8l 32-bit inline assembly.\nNo libc. No wrappers. Straight kernel calls.\n\nlang:   C, ASM, Make\n\n  cat echo sleep pwd id shell and more\n  ARMv8l 32-bit inline assembly\n  Linux syscalls directly via svc #0\n\ngithub: https://github.com/gaidardzhiev/syscalls'},
-        }},
-        toolbox:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# toolbox\n\nCompact statically linked multi-call binary.\nAll common *nix commands in a single executable.\n\nlang:   C, Make, Shell\n\n  ships with build scripts for full musl/GCC/Binutils static toolchain\n  man page included\n  single binary, no symlink dispatching\n\ngithub: https://github.com/gaidardzhiev/toolbox'},
-        }},
-        sbpm:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:768,mtime:'Jan  1 00:00',content:'# sbpm\n\nPOSIX shell package manager. wget + sh. Nothing else.\n\nlang:   Shell\n\n  native compiler bootstrapping (chicken-and-egg solved)\n  cross-compiler toolchains\n  Linux kernel compilation\n  80+ packages: compilers, shells, WMs, networking, microcontroller toolchains\n\nPackages include: gcc tcc musl busybox bash zsh i3 openbox\n  nmap aircrack-ng strongswan avr-gcc arm-gcc riscv-gcc\n  and many more\n\ngithub: https://github.com/gaidardzhiev/sbpm'},
-        }},
-        scb:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# scb\n\nMinimalist build system in C.\nInterprets a custom Makefile-like build definition file named "builder".\n\nlang:   C, Make, Shell\n\n  variable assignments with $(VAR) substitution\n  build targets with dependency graphs\n  indented command lists\n  recursive build via system()\n\ngithub: https://github.com/gaidardzhiev/scb'},
-        }},
-        tmdv:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# tmdv\n\nTerminal Markdown Viewer written in C.\nRenders Markdown files directly in the terminal.\n\nlang:   C, Make\n\n  headings, lists, blockquotes, code blocks\n  bold, italic, inline code\n  fast and minimal\n\nusage:\n  ./tmdv readme.md\n\ngithub: https://github.com/gaidardzhiev/tmdv'},
-        }},
-        bracify:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# bracify\n\nFixes bare variable expansions in POSIX shell scripts.\n$PATH becomes ${PATH}. $USER becomes ${USER}.\nDoesn\'t touch existing ${var} syntax. Only fixes the broken stuff.\n\nlang:   C, Make\n  musl-gcc static binary\n  no dependencies\n\nusage:\n  bracify script.sh > script-fixed.sh\n\ngithub: https://github.com/gaidardzhiev/bracify'},
-        }},
-        cmdflix:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# cmdflix\n\nLightweight remote control server in C for Netflix on macOS.\nListens on TCP, accepts HTTP GET requests, executes AppleScript.\n\nlang:   C\n\n  play/pause via space keypress injection\n  next episode via JavaScript into Brave browser\n  system volume control\n  activate/launch browser\n\ngithub: https://github.com/gaidardzhiev/cmdflix'},
-        }},
-        shell:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# shell\n\nMinimalist *nix shell interpreter in C.\n\nlang:   C\n\n  interactive command prompt with colorized PS1\n  command tokenization with quoted string support\n  variable expansion ($VAR)\n  pipelines and redirections\n  background job execution (&)\n  built-in commands: cd, exit, export, unset\n\ngithub: https://github.com/gaidardzhiev/shell'},
-        }},
-        shfolio:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:512,mtime:'Jan  1 00:00',content:'# shfolio\n\nA portfolio that is also a shell. A shell that is also a lie.\nA lie that tells the truth.\n\nSingle HTML file. Fake Unix filesystem. Real shell commands.\nCRT phosphor display. systemd boot sequence. BF interpreter.\nNo server. No framework. No build step.\n\ngithub: https://github.com/gaidardzhiev/shfolio'},
-        }},
-        esolangs:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',content:'# esolangs\n\nExperiments with esoteric programming languages.\nBrainfuck, Befunge, and others.\n\ngithub: https://github.com/gaidardzhiev/esolangs'},
-        }},
-        brainfunk:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          'readme.md':{type:'f',perm:'-rw-r--r--',own:'root root',size:256,mtime:'Jan  1 00:00',content:'# brainfunk\n\nBrainfuck interpreter with debugging and memory visualization.\nThe JavaScript toy that started it all.\nSee bfelfx64 for the real thing.\n\ngithub: https://github.com/gaidardzhiev/brainfunk'},
-        }},
-      }},
-    }},
-    tmp:{type:'d',perm:'drwxrwxrwx',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-      '.gitkeep':{type:'f',perm:'-rw-r--r--',own:'root root',size:0,mtime:'Jan  1 00:00',hidden:true,content:''},
-    }},
-    usr:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-      bin:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-        toolbox:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:131072,mtime:'Jan  1 00:00',content:'# toolbox \u2014 compact statically linked multi-call binary\n# see: /root/src/toolbox/'},
-        sbpm:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:65536,mtime:'Jan  1 00:00',content:'#!/bin/sh\n# sbpm \u2014 POSIX shell package manager\n# see: /root/src/sbpm/'},
-        scb:{type:'x',perm:'-rwxr-xr-x',own:'root root',size:24576,mtime:'Jan  1 00:00',content:'# scb \u2014 minimalist build system\n# see: /root/src/scb/'},
-      }},
-      share:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-        man:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-          man1:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-            'bf.1':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'BF(1)                     CellOS Manual                     BF(1)\n\nNAME\n       bf \u2014 brainfuck interpreter\n\nSYNOPSIS\n       bf <file.bf> [input]\n\nDESCRIPTION\n       Executes a Brainfuck program from the filesystem.\n       Tape is infinite in both directions, 8-bit wrapping.\n       EOF on , returns 0.\n\nEXAMPLES\n       bf /root/src/bfelfx64/hello.bf\n       bf /root/src/bfelfx64/echo.bf "Hello"\n       bf /root/src/bfelfx64/rot13.bf "Hello"\n       bf /root/src/bfelfx64/fib.bf\n\nSEE ALSO\n       bfelfx64(1), sh(1)\n\nAUTHOR\n       Ivan Gaydardzhiev <github.com/gaidardzhiev>'},
-            'sh.1':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'SH(1)                     CellOS Manual                     SH(1)\n\nNAME\n       sh \u2014 cellOS command interpreter\n\nSYNOPSIS\n       sh\n\nBUILTINS\n       cd, pwd, echo, exit, logout, clear, help\n\nCOMMANDS\n       ls [-la] [path]     list directory\n       cat <file>          print file\n       file <path>         identify type\n       bf <file> [input]   run brainfuck\n       man <cmd>           manual page\n       uname [-a]          system info\n       whoami / id         user info\n       ps                  processes\n       readelf <file>      ELF header\n       history             command history\n\nAUTHOR\n       Ivan Gaydardzhiev <github.com/gaidardzhiev>'},
-            'cell_os.1':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'CELL_OS(1)                CellOS Manual                CELL_OS(1)\n\nNAME\n       cell_os \u2014 boot to proof microkernel\n\nSYNOPSIS\n       qemu-system-x86_64 -kernel boot/cell_os.elf\n\nDESCRIPTION\n       Microkernel targeting x86-64 and arm64.\n       Emits a deterministic #E0\u2013#E10 proof chain on every boot.\n       Organelle subsystem models biological process isolation.\n       Fully reproducible via SOURCE_DATE_EPOCH + MANIFEST.\n\nSEE ALSO\n       isol8r(1), libc(1)\n\nAUTHOR\n       Ivan Gaydardzhiev <github.com/gaidardzhiev>'},
-          }},
-        }},
-      }},
-    }},
-    var:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-      log:{type:'d',perm:'drwxr-xr-x',own:'root root',size:4096,mtime:'Jan  1 00:00',content:{
-        'cell_os.log':{type:'f',perm:'-rw-r--r--',own:'root root',size:2048,mtime:'Jan  1 00:00',content:'[boot] CellOS 0.1.0-proof starting\n[boot] proof chain: emitting #E0\n[boot] #E0 OK  sha256:4d7e9f2a\n[boot] #E1 OK  sha256:9f2a1b8c\n[boot] #E2 OK  sha256:1b8c3e6f\n[boot] #E3 OK  sha256:3e6f0a2d\n[boot] #E4 OK  sha256:0a2d5b9c\n[boot] #E5 OK  sha256:5b9c8e1f\n[boot] #E6 OK  sha256:8e1f4a7d\n[boot] #E7 OK  sha256:4a7d2e9b\n[boot] #E8 OK  sha256:2e9b7c3d\n[boot] #E9 OK  sha256:7c3d1f6a\n[boot] #E10 OK sha256:1f6a4d7e VERIFIED\n[boot] organelle subsystem: OK\n[boot] isol8r: namespaces isolated\n[boot] system ready'},
-        'proof.log':{type:'f',perm:'-rw-r--r--',own:'root root',size:1024,mtime:'Jan  1 00:00',content:'proof_chain_verification_log\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n#E0  sha256:4d7e9f2a OK\n#E1  sha256:9f2a1b8c OK\n#E2  sha256:1b8c3e6f OK\n#E3  sha256:3e6f0a2d OK\n#E4  sha256:0a2d5b9c OK\n#E5  sha256:5b9c8e1f OK\n#E6  sha256:8e1f4a7d OK\n#E7  sha256:4a7d2e9b OK\n#E8  sha256:2e9b7c3d OK\n#E9  sha256:7c3d1f6a OK\n#E10 sha256:1f6a4d7e OK\nstatus: VERIFIED\nphenotype: stable\nVERSION: 1.0.0-eukaryote-spine'},
-      }},
-    }},
-  }
-};
-
-function resolvePath(cwd,p){
-  if(!p||p==='')return cwd;
-  const base=p.startsWith('/')?[]:cwd.split('/').filter(Boolean);
-  const parts=p.split('/').filter(Boolean);
-  for(const s of parts){
-    if(s==='.')continue;
-    if(s==='..')base.pop();
-    else base.push(s);
-  }
-  return'/'+base.join('/');
-}
-
-function getNode(path){
-  if(path==='/'||path==='')return FS;
-  const parts=path.split('/').filter(Boolean);
-  let node=FS;
-  for(const p of parts){
-    if(!node||node.type!=='d'||!node.content)return null;
-    node=node.content[p];
-  }
-  return node||null;
-}
-
-function pathDisplay(cwd){
-  if(cwd==='/root'||cwd==='/root/')return'~';
-  if(cwd.startsWith('/root/'))return'~/'+cwd.slice(7);
-  return cwd;
-}
-
-class BFNode{constructor(){this.v=0;this.n=null;this.p=null;}inc(){this.v=(this.v+1)&255;}dec(){this.v=(this.v-1)&255;}}
-class BFTape{constructor(){this.c=new BFNode();}right(){if(!this.c.n){const e=new BFNode();e.p=this.c;this.c.n=e;}this.c=this.c.n;}left(){if(!this.c.p){const e=new BFNode();e.n=this.c;this.c.p=e;}this.c=this.c.p;}inc(){this.c.inc();}dec(){this.c.dec();}get(){return this.c.v;}set(v){this.c.v=v&255;}}
-function runBF(src,inp){
-  const tape=new BFTape();let ip=0,pp=0;const out=[];
-  const O=new Map(),C=new Map();
-  const stk=[];
-  for(let i=0;i<src.length;i++){
-    if(src[i]==='[')stk.push(i);
-    else if(src[i]===']'){
-      if(!stk.length)return{err:'unmatched ]'};
-      const m=stk.pop();O.set(m,i);C.set(i,m);
-    }
-  }
-  if(stk.length)return{err:'unmatched ['};
-  let steps=0;
-  while(ip<src.length){
-    if(++steps>5000000)return{err:'execution limit reached'};
-    switch(src[ip]){
-      case'+':tape.inc();break;
-      case'-':tape.dec();break;
-      case'>':tape.right();break;
-      case'<':tape.left();break;
-      case'.':out.push(String.fromCharCode(tape.get()));break;
-      case',':{tape.set(pp<inp.length?inp.charCodeAt(pp++):0);break;}
-      case'[':if(tape.get()===0)ip=O.get(ip);break;
-      case']':if(tape.get()!==0)ip=C.get(ip);break;
-    }
-    ip++;
-  }
-  return{out:out.join('')};
-}
-
-let CWD='/root';
-const HIST=[];
-let HIDX=-1;
-let HTMP='';
-
-function updatePrompt(){PR.textContent='root@cellOS:'+pathDisplay(CWD)+'# ';}
-
-const CMDS={
-  clear(){T.innerHTML='';},
-  pwd(){println(CWD);},
-  whoami(){println('root');},
-  id(){println('uid=0(root) gid=0(root) groups=0(root)');},
-  uname(a){println(a[1]==='-a'?UNAME:'CellOS');},
-  hostname(){println('cellOS');},
-  echo(a){println(a.slice(1).join(' '));},
-  help(){
-    const lines=[
-      'CellOS sh — available commands',
-      '══════════════════════════════',
-      '  ls [-la] [path]          list directory contents',
-      '  cat <file>               print file to stdout',
-      '  cd <path>                change directory',
-      '  pwd                      print working directory',
-      '  file <path>              identify file type',
-      '  bf <file.bf> [input]     execute brainfuck program',
-      '  man <command>            display manual page',
-      '  readelf <file>           display ELF information',
-      '  ps                       list running processes',
-      '  uname [-a]               system information',
-      '  whoami                   current user',
-      '  id                       user and group ids',
-      '  hostname                 system hostname',
-      '  echo [args]              print arguments',
-      '  history                  command history',
-      '  clear                    clear screen',
-      '  exit / logout            reboot system',
-      '',
-      '  try: ls /home/root/projects',
-      '  try: cat /etc/passwd',
-      '  try: bf /home/root/projects/compilers/bfelfx64/hello.bf',
-      '  try: man bf',
-    ];
-    lines.forEach(l=>println(l));
-  },
-  history(){HIST.forEach((h,i)=>println(`  ${String(i+1).padStart(3,' ')}  ${h}`));},
-  ps(){
-    println('  PID TTY          TIME CMD');
-    println('    1 tty1     00:00:00 init');
-    println('    2 tty1     00:00:00 sh');
-    println('    3 tty1     00:00:00 ps');
-  },
-  cd(a){
-    const target=a[1]===undefined||a[1]==='~'?'/root':a[1];
-    const np=resolvePath(CWD,target);
-    const node=getNode(np);
-    if(!node){println('sh: cd: '+target+': No such file or directory','err');return;}
-    if(node.type!=='d'){println('sh: cd: '+target+': Not a directory','err');return;}
-    CWD=np;updatePrompt();
-  },
-  ls(a){
-    const flags=a.filter(x=>x.startsWith('-')).join('');
-    const showHidden=flags.includes('a')||flags.includes('l')&&flags.includes('a');
-    const showLong=flags.includes('l');
-    const pathArg=a.find(x=>!x.startsWith('-')&&x!=='ls');
-    const target=pathArg?resolvePath(CWD,pathArg):CWD;
-    const node=getNode(target);
-    if(!node){println('ls: cannot access \''+target+'\': No such file or directory','err');return;}
-    if(node.type!=='d'){
-      if(showLong)println(node.perm+' 1 '+node.own+' '+String(node.size).padStart(8)+' '+node.mtime+' '+(pathArg||target));
-      else println(pathArg||target);
-      return;
-    }
-    const entries=Object.entries(node.content).filter(([n,v])=>showHidden||!v.hidden);
-    if(showLong){
-      println('total '+(entries.length*8));
-      println('drwxr-xr-x 2 root root     4096 Jan  1 00:00 .');
-      println('drwxr-xr-x 2 root root     4096 Jan  1 00:00 ..');
-      entries.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,v])=>{
-        const sz=String(v.size).padStart(8);
-        const cls=v.type==='d'?'dir':v.type==='x'?'exe':v.type==='l'?'lnk':'';
-        const display=v.type==='d'?name+'/':v.type==='l'?name+' -> '+v.link:name;
-        println(v.perm+' 1 '+v.own+' '+sz+' '+v.mtime+' '+display,cls);
-      });
-    } else {
-      const cols=[];
-      entries.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,v])=>{
-        const cls=v.type==='d'?'dir':v.type==='x'?'exe':v.type==='l'?'lnk':'';
-        const display=v.type==='d'?name+'/':name;
-        cols.push({display,cls});
-      });
-      
-      const W=60;
-      let row='';
-      cols.forEach((c,i)=>{
-        const pad=c.display.padEnd(22);
-        row+=pad;
-        if((i+1)%3===0||(i+1)===cols.length){
-          
-        }
-      });
-      
-      cols.forEach(c=>println(c.display,c.cls));
-    }
-  },
-  cat(a){
-    if(!a[1]){println('usage: cat <file>','err');return;}
-    const p=resolvePath(CWD,a[1]);
-    const node=getNode(p);
-    if(!node){println('cat: '+a[1]+': No such file or directory','err');return;}
-    if(node.type==='d'){println('cat: '+a[1]+': Is a directory','err');return;}
-    if(node.type==='l'){
-      const ln=getNode(node.link);
-      if(ln)node.content.split('\n').forEach(l=>println(l));
-      return;
-    }
-    (node.content||'').split('\n').forEach(l=>println(l));
-  },
-  file(a){
-    if(!a[1]){println('usage: file <path>','err');return;}
-    const p=resolvePath(CWD,a[1]);
-    const node=getNode(p);
-    if(!node){println(a[1]+': No such file or directory','err');return;}
-    const t={d:'directory',f:'ASCII text',x:'ELF executable',l:'symbolic link'}[node.type]||'data';
-    println(a[1]+': '+t);
-  },
-  readelf(a){
-    if(!a[1]){println('usage: readelf <file>','err');return;}
-    const p=resolvePath(CWD,a[1]);
-    const node=getNode(p);
-    if(!node){println('readelf: '+a[1]+': No such file or directory','err');return;}
-    if(node.type!=='x'){println('readelf: '+a[1]+': not an ELF file','err');return;}
-    println('ELF Header:');
-    println('  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00');
-    println('  Class:                             ELF64');
-    println('  Data:                              2\'s complement, little endian');
-    println('  Type:                              EXEC (Executable file)');
-    println('  Machine:                           Advanced Micro Devices X86-64');
-    println('  Entry point address:               0x401000');
-    println('  Size of this header:               64 (bytes)');
-  },
-  man(a){
-    if(!a[1]){println('usage: man <command>','err');return;}
-    const manpath='/usr/share/man/man1/'+a[1]+'.1';
-    const node=getNode(manpath);
-    if(!node){println('No manual entry for '+a[1],'err');return;}
-    (node.content||'').split('\n').forEach(l=>println(l));
-  },
-  bf(a){
-    if(!a[1]){println('usage: bf <file.bf> [input]','err');println('try: bf /home/root/projects/compilers/bfelfx64/hello.bf');return;}
-    const p=resolvePath(CWD,a[1]);
-    const node=getNode(p);
-    if(!node){println('bf: '+a[1]+': No such file or directory','err');return;}
-    if(node.type==='d'){println('bf: '+a[1]+': Is a directory','err');return;}
-    const src=node.content||'';
-    const inp=a.slice(2).join(' ');
-    const result=runBF(src,inp);
-    if(result.err){println('bf: runtime error: '+result.err,'err');return;}
-    if(result.out){
-      result.out.split('\n').forEach(l=>println(l));
-    } else {
-      println('(no output)','dim');
-    }
-  },
-  exit(){
-    IL.style.display='none';T.innerHTML='';
-    bootDone=false;localStorage.removeItem('cOS_v');_bt=0;runBoot();
-  },
-  logout(){CMDS.exit();}
-};
-
-function tabComplete(){
-  const val=UI.value;
-  const parts=val.split(/\s+/);
-  const completing=parts[parts.length-1];
-  const isFirstWord=parts.length===1;
-  if(isFirstWord){
-    const matches=Object.keys(CMDS).filter(c=>c.startsWith(completing));
-    if(matches.length===1){UI.value=matches[0]+' ';}
-    else if(matches.length>1){println('root@cellOS:'+pathDisplay(CWD)+'# '+val);matches.forEach(m=>println(m));}
-    return;
-  }
-  
-  const base=completing.includes('/')?completing.slice(0,completing.lastIndexOf('/')+1):'';
-  const stem=completing.includes('/')?completing.slice(completing.lastIndexOf('/')+1):completing;
-  const searchDir=base?resolvePath(CWD,base):CWD;
-  const node=getNode(searchDir);
-  if(!node||node.type!=='d')return;
-  const matches=Object.keys(node.content).filter(n=>n.startsWith(stem)&&!node.content[n].hidden);
-  if(matches.length===1){
-    const full=parts.slice(0,-1).concat([base+matches[0]+(node.content[matches[0]].type==='d'?'/':'')]).join(' ');
-    UI.value=full;
-  } else if(matches.length>1){
-    println('root@cellOS:'+pathDisplay(CWD)+'# '+val);
-    matches.forEach(m=>println(m+(node.content[m].type==='d'?'/':''),''));
-  }
-}
-
-UI.addEventListener('keydown',e=>{
-  if(e.key==='Tab'){e.preventDefault();tabComplete();return;}
-  if(e.key==='Enter'){
-    const raw=UI.value;const cmd=raw.trim();
-    UI.value='';HIDX=-1;HTMP='';
-    println('root@cellOS:'+pathDisplay(CWD)+'# '+raw);
-    if(cmd){
-      if(HIST[HIST.length-1]!==cmd)HIST.push(cmd);
-      handleCommand(cmd);
-    }
-    return;
-  }
-  if(e.key==='ArrowUp'){
-    e.preventDefault();
-    if(HIDX===-1){HTMP=UI.value;HIDX=HIST.length-1;}
-    else if(HIDX>0)HIDX--;
-    if(HIST[HIDX]!==undefined)UI.value=HIST[HIDX];
-    return;
-  }
-  if(e.key==='ArrowDown'){
-    e.preventDefault();
-    if(HIDX===-1)return;
-    HIDX++;
-    UI.value=HIDX>=HIST.length?HTMP:HIST[HIDX];
-    if(HIDX>=HIST.length)HIDX=-1;
-    return;
-  }
-  if(e.key==='l'&&e.ctrlKey){e.preventDefault();T.innerHTML='';return;}
-  if(e.key==='c'&&e.ctrlKey){e.preventDefault();println('root@cellOS:'+pathDisplay(CWD)+'# '+UI.value+'^C');UI.value='';return;}
-});
-
-function handleCommand(raw){
-  
-  if(raw.includes('&&')){
-    const parts=raw.split('&&').map(s=>s.trim());
-    for(const p of parts){const r=execSingle(p);if(r!==0)return;}
-    return;
-  }
-  if(raw.includes('||')){
-    const parts=raw.split('||').map(s=>s.trim());
-    for(const p of parts){const r=execSingle(p);if(r===0)return;}
-    return;
-  }
-  execSingle(raw);
-}
-
-function execSingle(raw){
-  const parts=raw.trim().split(/\s+/);
-  const c=parts[0];
-  if(!c)return 0;
-  if(CMDS[c]){CMDS[c](parts);return 0;}
-  println('sh: '+c+': command not found','err');
-  return 1;
-}
-
-let bootDone=false;
-
-const BOOT=[
-  {t:mktime()+' CellOS 0.1.0-proof #E7 SMP PREEMPT',c:'bright'},
-  {t:mktime()+' Command line: root=/dev/sda1 ro quiet splash',c:'dim'},
-  {t:mktime()+' BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable',c:'dim'},
-  {t:mktime()+' ACPI: IRQ0 used by override.',c:'dim'},
-  {t:mktime()+' cell_os: organelle subsystem init',c:''},
-  {t:mktime()+' mitochondria: ATP channel online — QoS token bucket armed',c:''},
-  {t:mktime()+' golgi: parcel codec ready',c:''},
-  {t:mktime()+' lysosome: degradation paths verified',c:''},
-  {t:mktime()+' peroxisome: reactive oxygen handlers installed',c:''},
-  {t:mktime()+' proof chain: emitting #E0...',c:'dim'},
-  {t:mktime()+' proof chain: #E1 #E2 #E3 #E4',c:'dim'},
-  {t:mktime()+' proof chain: #E5 #E6 #E7 \u2713',c:'bright'},
-  {t:mktime()+' MANIFEST: clean \u2713',c:'bright'},
-  {t:mktime()+' phenotype hash: verified \u2713',c:'bright'},
-  {t:mktime()+' SOURCE_DATE_EPOCH: reproducible build confirmed',c:'dim'},
-  {t:mktime()+' IRQ bridge: armed',c:''},
-  {t:mktime()+' dual strand updater: standby',c:''},
-  {t:mktime()+' channel graph scheduler: online',c:''},
-  {t:mktime()+' isol8r: PID/MNT/NET/IPC/UTS/USER namespaces isolated',c:''},
-  {t:mktime()+' isol8r: seccomp filter loaded — 247 syscalls filtered',c:'dim'},
-  {t:mktime()+' libc: sbrk allocator init — ARMv8 AArch32 hard-float ABI',c:''},
-  {t:mktime()+' libc: printf/vprintf/%s/%c/%p/%d online',c:'dim'},
-  {t:mktime()+' slug: lexer ready — recursive descent parser armed',c:''},
-  {t:mktime()+' slug: closures / first-class functions / lexical scoping online',c:'dim'},
-  {t:mktime()+' snail: obfuscated interpreter variant loaded',c:''},
-  {t:mktime()+' tortoise: fetch-decode-execute pipeline — 8 GPR 64KB',c:''},
-  {t:mktime()+' oldbox: registering utilities...',c:''},
-  {t:mktime()+' oldbox: ls grep ps file readelf systrace mem lsblk bundle +38',c:'dim'},
-  {t:mktime()+' diff: ARMv8 CRC32 hardware acceleration + NEON SIMD 4-wide',c:''},
-  {t:mktime()+' bfelfx64: BF\u2192x86-64 ELF compiler ready — no assembler required',c:''},
-  {t:mktime()+' sh2elf / elfsh: shell\u2192ELF64 compiler online',c:''},
-  {t:mktime()+' elfmutator: ARM32 ELF injector armed',c:''},
-  {t:mktime()+' linker0trust: \u26a0  malicious linker present — supply chain armed',c:'err'},
-  {t:mktime()+' crt0trust: \u26a0  Thompson attack payload embedded in crt0',c:'err'},
-  {t:mktime()+' rop: ARM32 ROP chain analyzer loaded',c:''},
-  {t:mktime()+' terminax: Xlib pseudoterminal ready',c:''},
-  {t:mktime()+' duet: dual-pane file manager online',c:''},
-  {t:mktime()+' sbpm: package manager — 80+ packages registered',c:''},
-  {t:mktime()+' syscalls: ARMv8l inline ASM svc #0 direct stubs',c:''},
-  {t:mktime()+' prand: RDRAND hardware entropy — NIST SP 800-90A compliant',c:''},
-  {t:mktime()+' getprand: ARMv7 ASM getrandom syscall — no libc',c:''},
-  {t:'',c:''},
-  okln('cell_os organelle subsystem'),
-  okln('isol8r namespace jail'),
-  okln('libc ARMv8 hard-float allocator'),
-  okln('slug interpreter'),
-  okln('snail obfuscated interpreter'),
-  okln('tortoise 16-bit CPU emulator'),
-  okln('bfelfx64 ELF compiler'),
-  okln('sh2elf / elfsh compilers'),
-  okln('oldbox 45-utility suite'),
-  okln('cell_os proof chain verifier'),
-  {t:'',c:''},
-  {t:'         [  OK  ] Reached target System Initialized.',c:'bright'},
-  {t:'         [  OK  ] Reached target Multi-User System.',c:'bright'},
-  {t:'',c:''},
-];
-
-async function runBoot(){
-  for(let i=0;i<BOOT.length;i++){
-    if(bootDone)return;
-    await println(BOOT[i].t,BOOT[i].c);
-    const d=i<4?35:i<9?22:i<41?14:i<52?65:80;
-    await new Promise(r=>setTimeout(r,d+Math.random()*10));
-  }
-  if(!bootDone)await doLogin();
-}
-
-async function doLogin(){
-  bootDone=true;
-  await println('CellOS 0.1.0-proof (tty1)','bright');
-  await println('');
-  await new Promise(r=>setTimeout(r,350));
-  await typewrite('login: root','',55);
-  await new Promise(r=>setTimeout(r,950));
-  await println('');
-  IL.style.display='flex';
-  updatePrompt();
-  UI.focus();
-  document.addEventListener('click',()=>UI.focus());
-  document.addEventListener('touchend',()=>UI.focus(),{passive:true});
-  const W=[
-    'CellOS 0.1.0-proof — Ivan Gaydardzhiev <github.com/gaidardzhiev>',
-    '════════════════════════════════════════════════════════════',
-    '',
-    'commands:',
-    '  ls [-la] [path]          list directory contents',
-    '  cat <file>               print file to stdout',
-    '  cd <path>                change directory',
-    '  file <path>              identify file type',
-    '  bf <file.bf> [input]     execute brainfuck program',
-    '  man <command>            display manual page',
-    '  readelf <file>           ELF header information',
-    '  ps / whoami / id         process and user info',
-    '  uname [-a]               system information',
-    '  history                  command history',
-    '  clear / Ctrl+L           clear screen',
-    '  exit / logout            reboot system',
-    '',
-    'explore:',
-    '  ls /root/src             — all projects',
-    '  ls /root/books           — published books',
-    '  cat /root/src/<proj>/readme.md',
-    '  bf /root/src/bfelfx64/hello.bf',
-    '  cat /etc/passwd',
-    '  ls -la /root             — hidden files exist',
-    '  cat /proc/cpuinfo        — your hardware',
-    '',
-    'github: https://github.com/gaidardzhiev',
-    '════════════════════════════════════════════════════════════',
-    '',
-  ];
-  for(const l of W)await println(l);
-}
-
-document.addEventListener('keydown',function sk(e){
-  if(bootDone)return;
-  bootDone=true;T.innerHTML='';
-  document.removeEventListener('keydown',sk);
-  localStorage.setItem('cOS_v','1');
-  doLogin();
-});
-
-if(localStorage.getItem('cOS_v')){bootDone=true;doLogin();}
-else runBoot();
-</script>
+<script defer src="src/kern.js"></script>
+<script defer src="src/regexp.js"></script>
+<script defer src="src/dev.js"></script>
+<script defer src="src/fs.js"></script>
+<script defer src="src/win.js"></script>
+<script defer src="src/draw.js"></script>
+<script defer src="src/devu.js"></script>
+<script defer src="src/devip.js"></script>
+<script defer src="src/devaudio.js"></script>
+<script defer src="src/mnt.js"></script>
+<script defer src="src/factotum.js"></script>
+<script defer src="src/libc.js"></script>
+<script defer src="src/rc.js"></script>
+<script defer src="src/cmd/files.js"></script>
+<script defer src="src/cmd/text.js"></script>
+<script defer src="src/cmd/sys.js"></script>
+<script defer src="src/plumb.js"></script>
+<script defer src="src/boot.js"></script>
 </body></html>

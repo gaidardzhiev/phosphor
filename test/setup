@@ -1,0 +1,11 @@
+#!/bin/sh
+# Copyright (C) 2026 Ivan Gaydardzhiev
+# Licensed under the GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-only
+
+set -e
+V=${PHOSPHOR_VENV:-$HOME/.cache/phosphor-venv}
+[ -x "$V/bin/python" ] || python3 -m venv "$V"
+"$V/bin/pip" install -q playwright pytest
+[ -f "$V/vt323.woff2" ] || curl -fsS -o "$V/vt323.woff2" https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isfFJU.woff2 || true
+echo "venv ready: $V"

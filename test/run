@@ -1,0 +1,10 @@
+#!/bin/sh
+# Copyright (C) 2026 Ivan Gaydardzhiev
+# Licensed under the GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-only
+
+V=${PHOSPHOR_VENV:-$HOME/.cache/phosphor-venv}
+[ -x "$V/bin/python" ] || "$(dirname "$0")/setup" || exit 1
+cd "$(dirname "$0")/.." || exit 1
+[ $# -eq 0 ] && set -- test
+exec "$V/bin/python" -m pytest -q "$@"
