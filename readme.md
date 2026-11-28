@@ -489,7 +489,7 @@ test/               the Playwright suite, setup and run
 test/cc/            the C corpus, its expected output, and mkout,
                     which makes it with gcc -m32
 doc/*.typ           a paper for each phase, in typst
-LICENSE             the GNU General Public License, version 3
+COPYING             the GNU General Public License, version 3
 ```
 
 The papers build with `typst compile --root . doc/name.typ`. They are *kernel*, *namespaces* (a tutorial), *fileserver* (a file server in 40 lines), *storage*, *net*, *tools*, *dist*, *polish*, *stretch*, *cc* and *numbers*.
