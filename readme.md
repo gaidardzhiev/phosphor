@@ -489,9 +489,6 @@ test/               the Playwright suite, setup and run
 test/cc/            the C corpus, its expected output, and mkout,
                     which makes it with gcc -m32
 doc/*.typ           a paper for each phase, in typst
-PLAN.md             the plan and every decision taken
-NOTES               browser quirks, dead ends, measurements
-AGENT_PROMPT.md     the mission
 LICENSE             the GNU General Public License, version 3
 ```
 
