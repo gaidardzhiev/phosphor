@@ -15,9 +15,7 @@ index.html?test
 ```
 
 Or just go to:
-```
-https://gaidardzhiev.github.io/phosphor/
-```
+[https://gaidardzhiev.github.io/phosphor/](https://gaidardzhiev.github.io/phosphor/)
 
 ## DESCRIPTION
 
