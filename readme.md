@@ -520,4 +520,4 @@ The root file server is not Fossil, and only one tab of an origin saves it.
 
 Copyright (C) 2026 Ivan Gaydardzhiev.
 
-*phosphor* is licensed under the GPL-3.0-only (SPDX-License-Identifier: GPL-3.0-only): the GNU General Public License, version 3, and no later version. The full text is in *LICENSE*.
+*phosphor* is licensed under the GPL-3.0-only (SPDX-License-Identifier: GPL-3.0-only): the GNU General Public License, version 3, and no later version.
