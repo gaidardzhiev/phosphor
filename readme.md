@@ -489,7 +489,7 @@ try.sh              serves the directory on port 8080
 test/               the Playwright suite, setup and run
 test/cc/            the C corpus, its expected output, and mkout,
                     which makes it with gcc -m32
-doc/*.typ           a paper for each phase, in typst
+doc/*.typ           a paper for each abstraction, in typst
 doc/Makefile        builds them into PDFs with typst
 COPYING             the GNU General Public License, version 3
 ```
