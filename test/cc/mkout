@@ -6,7 +6,7 @@
 cd "$(dirname "$0")" || exit 1
 for f in *.c; do
 	n=${f%.c}
-	gcc -m32 -msse2 -mfpmath=sse -w -Wno-error=incompatible-pointer-types -std=gnu99 -fwrapv -Ihost -include host/u.h -o /tmp/cc.$$ "$f" -lm || { echo "mkout: $f failed" >&2; exit 1; }
+	gcc -m32 -msse2 -mfpmath=sse -w -Wno-error=incompatible-pointer-types -Wno-error=implicit-int -std=gnu99 -fwrapv -Ihost -include host/u.h -o /tmp/cc.$$ "$f" -lm || { echo "mkout: $f failed" >&2; exit 1; }
 	/tmp/cc.$$ >"$n.out"
 	rm -f /tmp/cc.$$
 done

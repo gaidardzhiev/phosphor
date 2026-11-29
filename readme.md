@@ -246,7 +246,7 @@ jl hello.j
 ./j.out
 ```
 
-The language is C: the integer types up to `long long` (Plan 9's `vlong`, 64 bits), `float` and `double` (IEEE, as gcc's SSE arithmetic gives them), enums, pointers, arrays, structures and unions (with Plan 9's unnamed members, designated initializers, and bit fields laid out as the i386 compilers lay them out), typedefs, function pointers, every statement, initializers, and structures passed, returned and assigned by value. The preprocessor has `#include`, object-like, function-like and variadic `#define` with `#` and `##`, and `#if`, `#ifdef`, `#elif` and `#else`. Errors read `file:line: message`, and the first one stops the compilation. `jc -S` prints the code, one instruction a line.
+The language is C: the integer types up to `long long` (Plan 9's `vlong`, 64 bits), `float` and `double` (IEEE, as gcc's SSE arithmetic gives them), enums, pointers, arrays, structures and unions (with Plan 9's unnamed members, designated initializers, and bit fields laid out as the i386 compilers lay them out), typedefs, function pointers, K&R definitions, every statement, initializers, compound literals, and structures passed, returned and assigned by value. Wide strings `L"..."` are arrays of `Rune`, as in Plan 9, and `print` shows them with `%S`; floating constants may be hexadecimal (`0x1.8p3`), and every conversion to `float`, of a constant or a `vlong`, rounds once. The preprocessor has `#include`, object-like, function-like and variadic `#define` with `#` and `##`, and `#if`, `#ifdef`, `#elif` and `#else`. Errors read `file:line: message`, and the first one stops the compilation. `jc -S` prints the code, one instruction a line.
 
 j is a stack machine of 32-bit words that the kernel runs (*j(6)*). Each process has its own memory, an ArrayBuffer of 4 KB unmapped at zero, 256 KB of stack, the text (read only), data, bss and a heap that `brk` grows up to 64 MB; every load and store is checked. Exec recognises j's magic number and runs the program in the machine instead of as JavaScript. The machine gives the browser a turn every 8 ms, whatever the program is doing, so a loop that never ends does not stop the page, and Control-C kills it. A system call is one instruction, `SYSCALL n`, with Plan 9's numbers and names: open, create, close, pread, pwrite, seek, stat, fstat, wstat, remove, bind, mount, unmount, chdir, pipe, dup, rfork, exec, await, exits, sleep, alarm, notify, noted, errstr, fd2path and brk. Each is the system call that rc's programs make, on the same name space, devices, */net* and 9P; pointer arguments are checked over their whole length, and an error returns -1 with the Plan 9 error string. Offsets are `vlong`s, and a Dir's length and a qid's path have 64 bits. Notes are delivered between instructions to the handler given to *notify*, with the registers as a `Ureg` that the handler may change before `noted(NCONT)`. A fault, a division by zero or a bad address in a system call is a note too, as in Plan 9; without a handler it kills the process with Plan 9's text, and only that process.
 
@@ -332,7 +332,7 @@ test/run -k vac                 the tests whose names match
 
 *test/setup* creates a virtualenv in *~/.cache/phosphor-venv* (or *$PHOSPHOR_VENV*) with Playwright and pytest, and fetches a local copy of the font so that the tests make no external request. The browser is the system Chromium. The tests open the page with `?test`, drive it through `window.__t` and real key presses, and fail on any page error or console error.
 
-The 358 tests:
+The 393 tests:
 
 ```
 test_kernel.py          name spaces, unions, rfork, notes, pipes, /proc,
@@ -364,7 +364,8 @@ test_selfhost.py        mk of /sys/src, booting the built page alone
 test_cc.py              C: a corpus that must print what gcc -m32 makes
                         of it (test/cc), on both backends; every system
                         call and its errors; hostile pointers and traps;
-                        64-bit integers, floating point, bit fields;
+                        64-bit integers, floating point, bit fields,
+                        K&R, compound literals, wide strings;
                         notes, traps caught with a Ureg, Control-C, a
                         fork bomb; 64-bit offsets; mk of the C
                         programs; dial, exportfs and cpu; random bytes
@@ -489,10 +490,11 @@ test/               the Playwright suite, setup and run
 test/cc/            the C corpus, its expected output, and mkout,
                     which makes it with gcc -m32
 doc/*.typ           a paper for each phase, in typst
+doc/Makefile        builds them into PDFs with typst
 COPYING             the GNU General Public License, version 3
 ```
 
-The papers build with `typst compile --root . doc/name.typ`. They are *kernel*, *namespaces* (a tutorial), *fileserver* (a file server in 40 lines), *storage*, *net*, *tools*, *dist*, *polish*, *stretch*, *cc* and *numbers*.
+The papers build with `make -C doc`, or one with `make -C doc name.pdf`; the Makefile runs `typst compile --root . doc/name.typ`. They are *kernel*, *namespaces* (a tutorial), *fileserver* (a file server in 40 lines), *storage*, *net*, *tools*, *dist*, *polish*, *stretch*, *cc*, *numbers* and *language*.
 
 ## SEE ALSO
 
@@ -502,7 +504,7 @@ Rob Pike, Dave Presotto, Sean Dorward, Bob Flandrena, Ken Thompson, Howard Trick
 
 JavaScript programs are run as cooperative tasks on the page's one thread: one that never yields freezes the page, unless it runs under *cpu*. Only C programs, on the j machine, are preempted.
 
-C on j has no K&R definitions, compound literals, wide strings or hexadecimal floating constants. A `vlong` converted to `float` is rounded twice, through `double`. The transcendental functions are the browser's, and may differ from another system's in the last bit. Rfork with RFMEM is refused. There is no assembler, no debugger and no *nm*. A translated module is about 24 times the size of its text. There is no */386*: the only architecture is j.
+C on j has no 16-bit strings (`u"..."`), and *print* has no `%a`. The transcendental functions are the browser's, and may differ from another system's in the last bit. Rfork with RFMEM is refused. There is no assembler, no debugger and no *nm*. A translated module is about 24 times the size of its text. There is no */386*: the only architecture is j.
 
 There is one user, *glenda*. Authentication is a reduced *factotum* with one protocol, and it is not a security boundary; its manual page says so.
 

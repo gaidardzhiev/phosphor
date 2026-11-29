@@ -1218,6 +1218,30 @@ needquote(char *s)
 }
 
 static void
+putrunes(Fmt *f, Rune *s, int width, int prec, int left)
+{
+	int n, i, k, m;
+	char buf[UTFmax];
+
+	if(s == nil){
+		putstr(f, "<nil>", width, prec, left);
+		return;
+	}
+	n = 0;
+	while(s[n] && (prec < 0 || n < prec))
+		n++;
+	if(!left)
+		pad(f, width-n, ' ');
+	for(i = 0; i < n; i++){
+		m = runetochar(buf, &s[i]);
+		for(k = 0; k < m; k++)
+			put(f, buf[k]);
+	}
+	if(left)
+		pad(f, width-n, ' ');
+}
+
+static void
 putquoted(Fmt *f, char *s)
 {
 	if(s == nil)
@@ -1240,7 +1264,7 @@ putnum(Fmt *f, uvlong uu, int neg, int base, int upper, int width, int prec, int
 {
 	char buf[80], *p;
 	char *digits;
-	int n, len;
+	int n, z, len;
 	ulong u;
 
 	digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
@@ -1261,20 +1285,19 @@ putnum(Fmt *f, uvlong uu, int neg, int base, int upper, int width, int prec, int
 		u /= base;
 		n++;
 	}
-	while(n < prec){
+	z = 0;
+	if(n < prec)
+		z = prec - n;
+	if(alt && base == 8 && z == 0 && (n == 0 || *p != '0')){
 		*--p = '0';
 		n++;
 	}
-	if(alt && base == 16 && n > 0){
+	if(alt && base == 16 && n + z > 0){
 		*--p = upper ? 'X' : 'x';
 		*--p = '0';
 		n += 2;
 	}
-	if(alt && base == 8 && *p != '0'){
-		*--p = '0';
-		n++;
-	}
-	len = n + (neg || sign ? 1 : 0);
+	len = n + z + (neg || sign ? 1 : 0);
 	if(!left && !zero)
 		pad(f, width-len, ' ');
 	if(neg)
@@ -1283,6 +1306,11 @@ putnum(Fmt *f, uvlong uu, int neg, int base, int upper, int width, int prec, int
 		put(f, sign);
 	if(!left && zero)
 		pad(f, width-len, '0');
+	if(alt && base == 16 && n + z > 0){
+		put(f, *p++);
+		put(f, *p++);
+	}
+	pad(f, z, '0');
 	while(p < buf + sizeof buf)
 		put(f, *p++);
 	if(left)
@@ -1298,9 +1326,15 @@ _dtoa(char *buf, int n, double d, int conv, int prec, int flags)
 static void
 putfloat(Fmt *f, double d, int conv, int width, int prec, int left, int zero, int sign, int alt)
 {
-	char buf[512], *p;
-	int n, len;
+	char buf[1500], *p;
+	int n, len, ez, q;
 
+	ez = 0;
+	if(prec > 1100){
+		if(conv == 'f' || conv == 'F' || conv == 'e' || conv == 'E' || alt)
+			ez = prec - 1100;
+		prec = 1100;
+	}
 	n = _dtoa(buf, sizeof buf, d, conv, prec, alt);
 	p = buf;
 	if(*p == '-' || *p == '+'){
@@ -1313,13 +1347,22 @@ putfloat(Fmt *f, double d, int conv, int width, int prec, int left, int zero, in
 		sign = 0;
 		zero = 0;
 	}
-	len = n + (sign ? 1 : 0);
+	if(d != d || d - d != 0)
+		ez = 0;
+	for(q = 0; q < n && p[q] != 'e' && p[q] != 'E'; q++)
+		;
+	len = n + ez + (sign ? 1 : 0);
 	if(!left && !zero)
 		pad(f, width-len, ' ');
 	if(sign)
 		put(f, sign);
 	if(!left && zero)
 		pad(f, width-len, '0');
+	while(q-- > 0){
+		put(f, *p++);
+		n--;
+	}
+	pad(f, ez, '0');
 	while(n-- > 0)
 		put(f, *p++);
 	if(left)
@@ -1453,6 +1496,9 @@ dofmt(Fmt *f, char *fmt, va_list arg)
 		case 's':
 			s = va_arg(arg, char*);
 			putstr(f, s, width, prec, left);
+			break;
+		case 'S':
+			putrunes(f, va_arg(arg, Rune*), width, prec, left);
 			break;
 		case 'q':
 			s = va_arg(arg, char*);
@@ -1634,8 +1680,12 @@ sbrk(ulong n)
 
 	if(curbrk == nil)
 		curbrk = (char*)(((ulong)end + 7) & ~7);
+	if(n > ~0UL - 7)
+		return (void*)-1;
 	n = (n + 7) & ~7;
 	p = curbrk;
+	if(n > ~0UL - (ulong)p)
+		return (void*)-1;
 	if(brk_(p+n) < 0)
 		return (void*)-1;
 	curbrk = p+n;
@@ -1760,11 +1810,11 @@ L('atoi.c', String.raw`
 #include <u.h>
 #include <libc.h>
 
-ulong
-strtoul(char *s, char **end, int base)
+static uvlong
+strtomag(char *s, char **end, int base, uvlong max, int *negp, int *ovp)
 {
-	ulong n;
-	int c, neg, d;
+	uvlong n;
+	int c, neg, d, ov;
 	char *s0;
 
 	s0 = s;
@@ -1789,6 +1839,7 @@ strtoul(char *s, char **end, int base)
 		s += 2;
 	n = 0;
 	d = 0;
+	ov = 0;
 	for(;;){
 		c = *s;
 		if(c >= '0' && c <= '9')
@@ -1801,75 +1852,66 @@ strtoul(char *s, char **end, int base)
 			break;
 		if(c >= base)
 			break;
-		n = n*base + c;
+		if(n > (max - c) / base)
+			ov = 1;
+		else
+			n = n*base + c;
 		s++;
 		d++;
 	}
 	if(end)
 		*end = d ? s : s0;
-	return neg ? -n : n;
+	*negp = neg;
+	*ovp = ov;
+	return ov ? max : n;
+}
+
+ulong
+strtoul(char *s, char **end, int base)
+{
+	uvlong n;
+	int neg, ov;
+
+	n = strtomag(s, end, base, 0xffffffffULL, &neg, &ov);
+	if(ov)
+		return 0xffffffffUL;
+	return neg ? -(ulong)n : (ulong)n;
 }
 
 long
 strtol(char *s, char **end, int base)
 {
-	return strtoul(s, end, base);
+	uvlong n;
+	int neg, ov;
+
+	n = strtomag(s, end, base, 0x80000000ULL, &neg, &ov);
+	if(!neg && n > 0x7fffffffULL)
+		return 0x7fffffff;
+	return neg ? -(ulong)n : (ulong)n;
 }
 
 uvlong
 strtoull(char *s, char **end, int base)
 {
 	uvlong n;
-	int c, neg, d;
-	char *s0;
+	int neg, ov;
 
-	s0 = s;
-	while(*s == ' ' || *s == '\t' || *s == '\n')
-		s++;
-	neg = 0;
-	if(*s == '-'){
-		neg = 1;
-		s++;
-	}else if(*s == '+')
-		s++;
-	if(base == 0){
-		base = 10;
-		if(*s == '0'){
-			base = 8;
-			if(s[1] == 'x' || s[1] == 'X'){
-				base = 16;
-				s += 2;
-			}
-		}
-	}else if(base == 16 && *s == '0' && (s[1] == 'x' || s[1] == 'X'))
-		s += 2;
-	n = 0;
-	d = 0;
-	for(;;){
-		c = *s;
-		if(c >= '0' && c <= '9')
-			c -= '0';
-		else if(c >= 'a' && c <= 'z')
-			c -= 'a' - 10;
-		else if(c >= 'A' && c <= 'Z')
-			c -= 'A' - 10;
-		else
-			break;
-		if(c >= base)
-			break;
-		n = n*base + c;
-		s++;
-		d++;
-	}
-	if(end)
-		*end = d ? s : s0;
+	n = strtomag(s, end, base, ~0ULL, &neg, &ov);
+	if(ov)
+		return n;
 	return neg ? -n : n;
 }
 
 vlong
 strtoll(char *s, char **end, int base)
 {
-	return strtoull(s, end, base);
+	uvlong n;
+	int neg, ov;
+
+	n = strtomag(s, end, base, 1ULL << 63, &neg, &ov);
+	if(!neg && n > (1ULL << 63) - 1)
+		return (1ULL << 63) - 1;
+	return neg ? -n : n;
 }
 
 vlong
@@ -2263,7 +2305,7 @@ dirfwstat(int fd, Dir *d)
 static long
 dirpack(uchar *buf, long ts, Dir **d)
 {
-	long n, i, m;
+	long n, i, m, k;
 	Dir *dp;
 	char *s;
 
@@ -2282,11 +2324,14 @@ dirpack(uchar *buf, long ts, Dir **d)
 	s = (char*)&dp[n];
 	m = 0;
 	for(i = 0; i < n; i++){
-		m += convM2D(buf+m, ts-m, &dp[i], s);
-		s += strlen(dp[i].name) + strlen(dp[i].uid) + strlen(dp[i].gid) + strlen(dp[i].muid) + 4;
+		k = GBIT16(buf+m) + 2;
+		if(convM2D(buf+m, k, &dp[i], s) != k)
+			break;
+		m += k;
+		s += k;
 	}
 	*d = dp;
-	return n;
+	return i;
 }
 
 long
@@ -3280,6 +3325,8 @@ DESCRIPTION
                  trailing zeros (# keeps them)
           %c %C  a rune, as UTF-8
           %s     a string; %.ns at most n runes
+          %S     a string of runes (Rune*), as UTF-8, such as
+                 L"..."; %.nS at most n runes
           %q     a string quoted as rc quotes it, if it needs it
           %r     the error string, errstr(2)
           %%     a %
@@ -3417,7 +3464,9 @@ SYNOPSIS
 DESCRIPTION
      Leading blanks and a sign are skipped; base 0 takes 0x for
      16 and 0 for 8, as Plan 9's atoi does. End, if not nil,
-     gets where the number stopped. Strtod reads a decimal
+     gets where the number stopped. A number too large for the
+     type gives its largest value of that sign, as in C.
+     Strtod reads a decimal
      number with an exponent, inf or nan, correctly rounded.
 
 SOURCE

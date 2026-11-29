@@ -177,6 +177,8 @@ class EnvSrv extends P9.Srv {
   async stat(f) { return this.dir(f.name); }
   async wstat(f, d) {
     if (d.name && d.name !== f.name && f.name !== null) {
+      if (d.name.includes('/') || d.name === '.' || d.name === '..') throw err(E.badname);
+      if (this.eg.vars.has(d.name)) throw err(E.exist);
       const v = this.eg.vars.get(f.name); this.eg.vars.delete(f.name); this.eg.vars.set(d.name, v); f.name = d.name;
     }
     if (d.length === 0 && f.name !== null) this.eg.vars.set(f.name, P9.EMPTY);

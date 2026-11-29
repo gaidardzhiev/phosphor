@@ -84,7 +84,19 @@ def test_hello_size_segments_and_text(sys):
     ('double d;\nint *p = &d;\nint f(void) { int *q; q = d; return 0; }\n', 'bad.c:3: cannot convert double to int*'),
     ('struct S { int a : 40; };\n', 'bad.c:1: bad bit field width 40'),
     ('struct S { int a : 3; } s;\nint *p = &s.a;\n', 'bad.c:2: taking the address of a bit field'),
-    ('int x = 0x1p3;\n', 'bad.c:1: hexadecimal floating constants are not supported'),
+    ('double d = 0x1.8;\n', 'bad.c:1: a hexadecimal floating constant needs an exponent: 0x1.8'),
+    ('int f(a, b);\n', 'bad.c:1: a parameter list of names outside a function definition'),
+    ('int f(a)\nint b;\n{ return a; }\n', 'bad.c:2: b is not in the parameter list'),
+    ('int f(a)\nint a;\nchar *a;\n{ return 0; }\n', 'bad.c:3: parameter a declared twice'),
+    ('int f(a)\nstatic int a;\n{ return a; }\n', 'bad.c:2: storage class static on a parameter'),
+    ('int f(int, int);\nint f(a)\n{ return a; }\n', 'bad.c:2: f does not match its prototype: 1 parameter here, 2 there'),
+    ('int f(char*);\nint f(a)\nint a;\n{ return a; }\n', 'bad.c:2: parameter a of f does not match its prototype'),
+    ('struct S;\nint f(void) { (struct S){ 0 }; return 0; }\n', 'bad.c:2: a compound literal of incomplete type struct S'),
+    ('int *p = (int[2]){ 1, 2, 3 };\n', 'bad.c:1: too many initializers'),
+    ('unsigned int *p = L"a\\qb";\n', 'bad.c:1: unknown escape \\q in wide string'),
+    ('unsigned int *p = L"\\ud800";\n', 'bad.c:1: bad universal character name \\ud800'),
+    ('char c[] = L"abc";\n', 'bad.c:1: a wide string cannot initialize a char[]'),
+    ('unsigned short *p = u"x";\n', 'bad.c:1: 16-bit strings and characters are not supported'),
     ('double d;\nint f(void) { return d % 2; }\n', 'bad.c:2: bad operands for %: double and int'),
     ('#include "nothere.h"\n', 'bad.c:1: cannot find include file nothere.h'),
     ('struct S { int a; };\nint f(struct S s) { return s.b; }\n', 'bad.c:2: no member b in struct S'),
@@ -93,6 +105,16 @@ def test_hello_size_segments_and_text(sys):
     ('int f(void) { return 1 +; }\nint g(void) { return y; }\n', 'bad.c:1: unexpected ;'),
     ('#define F(a, b) a\nint x = F(1);\n', 'bad.c:2: macro F takes 2 arguments, not 1'),
     ('char *s = "unterminated;\n', 'bad.c:1: unterminated string'),
+    ('int x;\nint y = x;\n', 'bad.c:2: initializer is not constant'),
+    ('struct S { int a; } s = { 1 };\nchar c = 2;\nstruct S t = 3;\n', 'bad.c:3: a struct needs a braced initializer'),
+    ('char s[2] = "abc";\n', 'bad.c:1: string too long for its array'),
+    ('int x = 1;\n\nint x = 2;\n', 'bad.c:3: x defined twice'),
+    ('struct T;\nstatic struct T t;\n', 'bad.c:2: incomplete type for t'),
+    ('static int f(void);\nint g(void) { return f(); }\n', 'bad.c:1: static function f is used but not defined'),
+    ('char c = 1;\nshort h = (int)&c;\n', 'bad.c:2: an address in a field smaller than a word'),
+    ('struct S { int a; } s = { .a[1] = 2 };\n', 'bad.c:1: a designator into int'),
+    ('int a[2] = { [0].x = 1 };\n', 'bad.c:1: a designator into int'),
+    ('int a[2] = { .x = 1 };\n', 'bad.c:1: a member designator .x for an array'),
 ])
 def test_compile_errors(sys, src, msg):
     """errors read file:line: message, and the first stops the compilation"""
@@ -102,6 +124,122 @@ def test_compile_errors(sys, src, msg):
     assert r['status'] == msg, r
     assert r['err'] == 'jc: ' + msg + '\n'
     assert 'bad.j' not in sys.out('ls /tmp/e')
+
+
+WIDE = r'''#include <u.h>
+#include <libc.h>
+
+Rune g[] = L"gl\u00f6bal \U0001F600";
+Rune h[10] = L"abc";
+char n8[] = u8"na\u00efve";
+
+void
+main(void)
+{
+	Rune l[] = L"héllo, 世界";
+
+	print("%d %d %d\n", (int)sizeof g, (int)sizeof h, (int)sizeof l);
+	print("%S|%S|%S\n", g, h, l);
+	print("[%8S] [%-6S] [%.3S] %S\n", L"ab", L"cd", l, (Rune*)nil);
+	print("%C %s %d\n", L'世', n8, (int)sizeof n8);
+	print("%S\n", (Rune[]){ 'o', 'k', 0 });
+	exits(nil);
+}
+'''
+
+
+def test_wide_strings_are_runes(sys):
+    """L"..." is an array of Rune, as in Plan 9, initializes Rune arrays,
+    and prints with %S; u8"..." is UTF-8 (gcc refuses a Rune array from
+    its long wchar_t, so these are not in the corpus)"""
+    assert build(sys, 'wide2', WIDE)['status'] == ''
+    want = '36 40 40\nglöbal 😀|abc|héllo, 世界\n[      ab] [cd    ] [hél] <nil>\n世 naïve 7\nok\n'
+    for vm in ['wasm', 'interp']:
+        assert sys.out('jvm=%s /tmp/c/wide2' % vm) == want, vm
+
+
+HOSTILEDIR = r'''#include <u.h>
+#include <libc.h>
+
+void
+main(void)
+{
+	uchar b[256];
+	Dir *d, *st;
+	int fd, n, k;
+
+	fd = create("/tmp/hostiledir", ORDWR, 0666);
+	st = dirfstat(fd);
+	n = convD2M(st, b, sizeof b);
+	memset(b + n, 0, 49);
+	b[n] = 47;
+	b[n + 41] = 200;
+	write(fd, b, n + 49);
+	seek(fd, 0, 0);
+	k = dirread(fd, &d);
+	print("%d %s %s\n", k, d[0].name, d[0].uid);
+	seek(fd, 0, 0);
+	write(fd, b + n, 49);
+	seek(fd, 0, 0);
+	print("%ld\n", dirread(fd, &d));
+	exits(nil);
+}
+'''
+
+
+def test_dirread_stops_at_a_malformed_entry(sys):
+    """a stat entry whose strings run past its end, as a hostile server or
+    file can send, ends dirread there instead of faulting the program"""
+    assert build(sys, 'hd', HOSTILEDIR)['status'] == ''
+    r = sys.run('/tmp/c/hd')
+    assert r['status'] == '' and r['out'].split('\n')[1] == '0', r
+    assert r['out'].startswith('1 hostiledir '), r
+
+
+LIMITS = r'''#include <u.h>
+#include <libc.h>
+
+void
+main(void)
+{
+	Dir d;
+	char *a, *b;
+	int fd;
+
+	fd = create("/env/lx", OWRITE, 0666);
+	close(fd);
+	fd = create("/env/ly", OWRITE, 0666);
+	close(fd);
+	nulldir(&d);
+	d.name = "a/b";
+	print("%d ", dirwstat("/env/lx", &d));
+	d.name = "..";
+	print("%d ", dirwstat("/env/lx", &d));
+	d.name = "ly";
+	print("%d ", dirwstat("/env/lx", &d));
+	d.name = "lz";
+	print("%d ", dirwstat("/env/lx", &d));
+	print("%d\n", dirstat("/env/lz") == nil);
+	a = sbrk(0);
+	b = sbrk(0xfffff000);
+	print("%d ", b == (char*)-1);
+	b = sbrk(0xffffffff);
+	print("%d %ld\n", b == (char*)-1, (long)((char*)sbrk(0) - a));
+	print("%d\n", malloc(100) != nil);
+	exits(nil);
+}
+'''
+
+
+def test_env_names_and_sbrk_limits(sys):
+    """/env refuses a rename to a name with a slash, to . or .., or onto
+    another variable; sbrk refuses a size that would wrap the address
+    space, and the heap is left as it was"""
+    assert build(sys, 'lim', LIMITS)['status'] == ''
+    for vm in ['wasm', 'interp']:
+        r = sys.run('jvm=%s /tmp/c/lim' % vm)
+        assert r['status'] == '' and r['out'] == '-1 -1 -1 0 0\n1 1 0\n1\n', (vm, r)
+        sys.out('rm -f /env/ly /env/lz')
 
 
 SYSCALLS = r'''#include <u.h>

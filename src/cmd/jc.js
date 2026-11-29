@@ -18,10 +18,22 @@ class Fail { constructor(msg) { this.msg = msg; } }
 const fail = (t, msg) => { throw new Fail((t ? t.file + ':' + t.line + ': ' : '') + msg); };
 const ESC = { n: 10, t: 9, r: 13, a: 7, b: 8, f: 12, v: 11, '\\': 92, "'": 39, '"': 34, '?': 63 };
 
+function decfloat(txt) {
+  const m = /^([0-9]*)\.?([0-9]*)(?:[eE]([+-]?[0-9]+))?$/.exec(txt);
+  let M = BigInt((m[1] + m[2]).replace(/^0+(?=.)/, '') || '0'), E = Number(m[3] || 0) - m[2].length;
+  if (M === 0n) return 0;
+  const digits = M.toString().length;
+  if (E + digits > 60) return Infinity;
+  if (E + digits < -60) return 0;
+  if (E >= 0) return J.roundbin(M * 10n ** BigInt(E), 0, true);
+  const D = 10n ** BigInt(-E), k = Math.max(0, D.toString(2).length - M.toString(2).length + 30);
+  const q = (M << BigInt(k)) / D, sticky = (M << BigInt(k)) % D !== 0n ? 1n : 0n;
+  return J.roundbin(q << 1n | sticky, -k - 1, true);
+}
 function lex(src, file) {
   if (src.length > LIM.src) throw new Fail(file + ': file too large');
   const toks = [];
-  let i = 0, line = 1, sp = true;
+  let i = 0, line = 1, sp = true, wide = false, ucn = false;
   const n = src.length;
   const T = (t, v, s) => { const k = { t, v, s, file, line, sp }; toks.push(k); sp = false; if (toks.length > LIM.toks) throw new Fail(file + ':' + line + ': too many tokens'); return k; };
   const escape = (q) => {
@@ -29,6 +41,13 @@ function lex(src, file) {
     const c = src[i];
     if (c === undefined) fail({ file, line }, 'unterminated literal');
     if (c in ESC) { i++; return ESC[c]; }
+    if (c === 'u' || c === 'U') {
+      const nd = c === 'u' ? 4 : 8, h = /^[0-9a-fA-F]*/.exec(src.slice(i + 1, i + 1 + nd))[0];
+      if (!new RegExp('^[0-9a-fA-F]{' + nd + '}$').test(h)) fail({ file, line }, 'bad universal character name \\' + c + h);
+      const v = parseInt(h, 16);
+      if (v > 0x10ffff || (v >= 0xd800 && v <= 0xdfff) || (v < 0xa0 && v !== 0x24 && v !== 0x40 && v !== 0x60)) fail({ file, line }, 'bad universal character name \\' + c + h);
+      i += 1 + nd; ucn = true; return v;
+    }
     if (c === 'x') {
       let j = i + 1, v = 0;
       while (j < n && /[0-9a-fA-F]/.test(src[j]) && j - i <= 8) { v = v * 16 + parseInt(src[j], 16); j++; }
@@ -38,7 +57,7 @@ function lex(src, file) {
     if (c >= '0' && c <= '7') {
       let j = i, v = 0;
       while (j < n && j < i + 3 && src[j] >= '0' && src[j] <= '7') { v = v * 8 + (src.charCodeAt(j) - 48); j++; }
-      i = j; return v & 0xff;
+      i = j; return wide ? v : v & 0xff;
     }
     fail({ file, line }, 'unknown escape \\' + c + ' in ' + q);
   };
@@ -59,21 +78,31 @@ function lex(src, file) {
       let j = i + 1;
       while (j < n && (/[A-Za-z0-9_]/.test(src[j]) || src.charCodeAt(j) >= 0x80)) j++;
       const w = src.slice(i, j);
-      if ((w === 'L' || w === 'u' || w === 'U') && (src[j] === '"' || src[j] === "'")) {
-        if (src[j] === '"') fail({ file, line }, 'wide strings are not supported');
-        i = j; continue;
+      if ((w === 'L' || w === 'u' || w === 'U' || w === 'u8') && (src[j] === '"' || src[j] === "'")) {
+        if (w === 'u') fail({ file, line }, '16-bit strings and characters are not supported');
+        if (w === 'u8' && src[j] === "'") fail({ file, line }, 'u8 character constants are not supported');
+        wide = w !== 'u8'; i = j; continue;
       }
       T('id', w, w); i = j; continue;
     }
     if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
       const rest = src.slice(i, i + 400);
-      if (/^0[xX][0-9a-fA-F]*(\.|[0-9a-fA-F]*[pP])/.test(rest)) fail({ file, line }, 'hexadecimal floating constants are not supported');
+      const hm = /^0[xX]([0-9a-fA-F]*)(?:(\.)([0-9a-fA-F]*))?(?:[pP]([+-]?[0-9]+))?([fFlL]?)/.exec(rest);
+      if (hm && (hm[2] || hm[4] !== undefined)) {
+        const txt = hm[0], fs = hm[5].toLowerCase();
+        if (!hm[1] && !hm[3]) fail({ file, line }, 'bad number ' + txt);
+        if (hm[4] === undefined) fail({ file, line }, 'a hexadecimal floating constant needs an exponent: ' + txt);
+        if (/[0-9a-zA-Z_.]/.test(src[i + txt.length] || '')) fail({ file, line }, 'bad number ' + src.slice(i, i + txt.length + 1));
+        const v = J.roundbin(BigInt('0x0' + hm[1] + (hm[3] || '')), Number(hm[4]) - 4 * (hm[3] || '').length, fs === 'f');
+        const k = T('num', v, txt); k.flt = fs === 'f' ? 'float' : 'double';
+        i += txt.length; continue;
+      }
       const fm = /^0[xX]/.test(rest) ? null : /^(?:[0-9]+\.[0-9]*|\.[0-9]+|[0-9]+(?=[eE]))(?:[eE][+-]?[0-9]+)?([fFlL]?)/.exec(rest);
       if (fm) {
         const txt = fm[0], fs = fm[1].toLowerCase();
         if (/[0-9a-zA-Z_.]/.test(src[i + txt.length] || '')) fail({ file, line }, 'bad number ' + src.slice(i, i + txt.length + 1));
-        const v = Number(fs ? txt.slice(0, -1) : txt);
-        const k = T('num', fs === 'f' ? Math.fround(v) : v, txt); k.flt = fs === 'f' ? 'float' : 'double';
+        const v = fs === 'f' ? decfloat(txt.slice(0, -1)) : Number(fs ? txt.slice(0, -1) : txt);
+        const k = T('num', v, txt); k.flt = fs === 'f' ? 'float' : 'double';
         i += txt.length; continue;
       }
       const m = /^(0[xX][0-9a-fA-F]+|[0-9]+)([uUlL]*)/.exec(rest);
@@ -84,7 +113,8 @@ function lex(src, file) {
       let v = /^0[xX]/.test(body) ? BigInt(body) : body.length > 1 && body[0] === '0' ? BigInt('0o' + body.slice(1)) : BigInt(body);
       if (v > 0xffffffffffffffffn) fail({ file, line }, 'number too large for 64 bits: ' + body);
       const u = suf.includes('u');
-      if (!suf.includes('ll') && v <= 0xffffffffn) {
+      const dec = !/^0./.test(body);
+      if (!suf.includes('ll') && (v <= 0x7fffffffn || v <= 0xffffffffn && (u || !dec))) {
         const k = T('num', Number(v) | 0, m[0]); k.uns = u || v > 0x7fffffffn;
       } else {
         const uns = u || v > 0x7fffffffffffffffn;
@@ -93,31 +123,39 @@ function lex(src, file) {
       i += m[0].length; continue;
     }
     if (c === "'") {
+      const q0 = i;
       i++;
       let v;
-      if (src[i] === '\\') v = escape('character constant');
+      if (src[i] === '\\') { const byte = !wide && src[i + 1] !== 'u' && src[i + 1] !== 'U'; v = escape('character constant'); if (byte) v = v << 24 >> 24; }
       else if (src[i] === "'" || src[i] === '\n' || src[i] === undefined) fail({ file, line }, 'empty character constant');
       else { v = src.codePointAt(i); i += v > 0xffff ? 2 : 1; }
       if (src[i] !== "'") fail({ file, line }, 'bad character constant');
       i++;
-      const k = T('num', v | 0, "'" + String.fromCodePoint(v & 0x1fffff) + "'"); k.uns = false;
+      const k = T('num', v | 0, (wide ? 'L' : '') + src.slice(q0, i)); k.uns = wide;
+      wide = false;
       continue;
     }
     if (c === '"') {
       i++;
-      const bytes = [];
+      const bytes = [], runes = [];
       let raw = '';
       for (;;) {
         if (i >= n || src[i] === '\n') fail({ file, line }, 'unterminated string');
         if (src[i] === '"') { i++; break; }
-        if (src[i] === '\\') { const s0 = i; const v = escape('string'); raw += src.slice(s0, i); if (v > 0xff) for (const b of P9.utf8(String.fromCodePoint(v))) bytes.push(b); else bytes.push(v); continue; }
+        if (src[i] === '\\') {
+          const s0 = i; ucn = false; const v = escape(wide ? 'wide string' : 'string'); raw += src.slice(s0, i);
+          runes.push(v >>> 0);
+          if (!wide) { if (v > 0xff || ucn) for (const b of P9.utf8(String.fromCodePoint(v & 0x1fffff))) bytes.push(b); else bytes.push(v); }
+          continue;
+        }
         const cp = src.codePointAt(i), ch = String.fromCodePoint(cp);
-        raw += ch;
-        if (cp < 0x80) bytes.push(cp); else for (const b of P9.utf8(ch)) bytes.push(b);
+        raw += ch; runes.push(cp);
+        if (!wide) { if (cp < 0x80) bytes.push(cp); else for (const b of P9.utf8(ch)) bytes.push(b); }
         i += ch.length;
-        if (bytes.length > LIM.strlen) fail({ file, line }, 'string too long');
+        if (bytes.length > LIM.strlen || runes.length > LIM.strlen) fail({ file, line }, 'string too long');
       }
-      const k = T('str', bytes, '"' + raw + '"');
+      const k = T('str', bytes, (wide ? 'L"' : '"') + raw + '"'); k.runes = runes; k.wide = wide;
+      wide = false;
       continue;
     }
     const s3 = src.slice(i, i + 3), s2 = src.slice(i, i + 2);
@@ -272,40 +310,45 @@ class PP {
     }
     const y = [];
     this.expandinto(x, y);
-    const z = y.map(t => t.t === 'id' ? { t: 'num', v: 0, s: '0', file: t.file, line: t.line } : t);
+    const z = y.map(t => t.t === 'id' ? { t: 'num', v: 0n, s: '0', file: t.file, line: t.line, is64: true } : t.t === 'num' && !t.flt && !t.is64 ? Object.assign({}, t, { v: BigInt(t.uns ? t.v >>> 0 : t.v), is64: true }) : t);
     if (!z.length) fail(at, '#if with no expression');
     const P = new Parser(z.concat([{ t: 'eof', v: '', s: '', file: at.file, line: at.line }]), null);
     const v = P.constexpr();
     if (P.peek().t !== 'eof') fail(P.peek(), 'bad #if expression');
     return truthy(v);
   }
-  expandinto(toks, out, hide) {
-    hide = hide || new Set();
-    for (let i = 0; i < toks.length; i++) {
-      const t = toks[i];
-      if (out.length > LIM.toks) fail(t, 'macro expansion too large');
-      if (t.t !== 'id' || hide.has(t.v) || t.nox) { out.push(t); continue; }
+  expandinto(toks, out) {
+    const st = [];
+    for (let i = toks.length - 1; i >= 0; i--) st.push(toks[i]);
+    let steps = 0;
+    while (st.length) {
+      const t = st.pop();
+      if (out.length > LIM.toks || ++steps > 4 * LIM.toks || st.length > LIM.toks) fail(t, 'macro expansion too large');
+      const hide = t.hs;
+      if (t.t !== 'id' || hide && hide.has(t.v) || t.nox) { out.push(t); continue; }
       if (t.v === '__LINE__') { out.push({ t: 'num', v: t.line, s: String(t.line), file: t.file, line: t.line, uns: false }); continue; }
       if (t.v === '__FILE__') { out.push({ t: 'str', v: [...P9.utf8(t.file)], s: '"' + t.file + '"', file: t.file, line: t.line }); continue; }
       const m = this.macros.get(t.v);
       if (!m) { out.push(t); continue; }
       let args = null;
       if (m.params) {
-        if (!toks[i + 1] || toks[i + 1].v !== '(') { out.push(t); continue; }
+        const nx = st[st.length - 1];
+        if (!nx || nx.v !== '(' || nx.t !== 'p') { out.push(t); continue; }
+        st.pop();
         args = [[]];
-        let depth = 0, k = i + 2;
-        for (; k < toks.length; k++) {
-          const a = toks[k];
+        let closed = false;
+        let depth = 0;
+        while (st.length) {
+          const a = st.pop();
           if (a.v === '(' && a.t === 'p') depth++;
-          else if (a.v === ')' && a.t === 'p') { if (depth === 0) break; depth--; }
+          else if (a.v === ')' && a.t === 'p') { if (depth === 0) { closed = true; break; } depth--; }
           else if (a.v === ',' && a.t === 'p' && depth === 0 && !(m.va && args.length === m.params.length)) { args.push([]); if (args.length > LIM.macroargs) fail(a, 'too many macro arguments'); continue; }
           args[args.length - 1].push(a);
         }
-        if (k >= toks.length) fail(t, 'unterminated call of macro ' + t.v);
+        if (!closed) fail(t, 'unterminated call of macro ' + t.v);
         if (args.length === 1 && !args[0].length && m.params.length === 0) args = [];
         if (m.va && args.length === m.params.length - 1) args.push([]);
         if (args.length !== m.params.length) fail(t, 'macro ' + t.v + ' takes ' + m.params.length + ' arguments, not ' + args.length);
-        i = k;
       }
       const at = (x) => Object.assign({}, x, { file: t.file, line: t.line });
       const body = [];
@@ -334,13 +377,17 @@ class PP {
         if (pi >= 0) {
           const raw = B[k + 1] && B[k + 1].v === '##';
           if (raw) { for (const x of args[pi]) body.push(at(x)); }
-          else { const ex = []; this.expandinto(args[pi], ex, hide); for (const x of ex) body.push(at(x)); }
+          else { const ex = []; this.expandinto(args[pi], ex); for (const x of ex) body.push(at(x)); }
           continue;
         }
         body.push(at(b));
       }
       const h2 = new Set(hide); h2.add(t.v);
-      this.expandinto(body, out, h2);
+      for (let k = body.length - 1; k >= 0; k--) {
+        const x = body[k];
+        if (x.hs && x.hs !== h2) { const u = new Set(x.hs); for (const v of h2) u.add(v); x.hs = u; } else x.hs = h2;
+        st.push(x);
+      }
     }
   }
 }
@@ -373,6 +420,7 @@ const arith = (a, b) => {
   return a.uns || b.uns ? T.uint : T.int;
 };
 const argpromote = t => t === T.float ? T.double : promote(t);
+const krin = t => !!t && (t.k === 'fn' ? !!t.kr || krin(t.ret) || t.params.some(krin) : t.k === 'ptr' ? krin(t.to) : t.k === 'arr' ? krin(t.of) : false);
 const truthy = v => v !== 0 && v !== 0n;
 const round = (x, a) => (x + a - 1) & ~(a - 1);
 
@@ -481,7 +529,7 @@ class Parser {
     if (to.k === 'void') return v;
     if (to.k === 'ptr' || from.k === 'ptr') { if (isflt(from) || isflt(to)) return null; if (typeof v === 'bigint') return to.k === 'ptr' ? Number(BigInt.asIntN(32, v)) : this.norm(BigInt(v >>> 0), to); return isint(to) ? this.norm(is64(to) ? BigInt(v >>> 0) : v, to) : v; }
     if (isflt(from) && isint(to)) return is64(to) ? this.norm(to.uns ? J.d2uv(v) : J.d2v(v), to) : this.castval(to.uns && to.size === 4 ? J.d2u(v) : J.d2i(v), to);
-    if (isint(from) && isflt(to)) return this.norm(typeof v === 'bigint' ? Number(v) : from.uns ? v >>> 0 : v, to);
+    if (isint(from) && isflt(to)) return typeof v === 'bigint' && to.size === 4 ? J.roundbin(v, 0, true) : this.norm(typeof v === 'bigint' ? Number(v) : from.uns ? v >>> 0 : v, to);
     if (isint(from) && is64(to) && typeof v === 'number') return this.norm(from.uns ? BigInt(v >>> 0) : BigInt(v), to);
     return this.norm(v, to);
   }
@@ -502,6 +550,7 @@ class Parser {
     if (e.op === 'str') return { sym: this.strlit(e), off: 0 };
     if (e.op === 'var' && (e.sym.ty.k === 'arr' || e.sym.ty.k === 'fn') && e.sym.label) return { sym: e.sym.label, off: 0 };
     if (e.op === 'var' && e.decayed && e.sym.label) return { sym: e.sym.label, off: 0 };
+    if ((e.op === 'deref' || e.op === 'member') && e.ty && e.ty.k === 'arr') return this.lvconst(e);
     if (e.op === 'bin' && (e.o === '+' || e.o === '-')) {
       const a = this.addrconst(e.l), v = this.fold(e.r);
       if (a && v !== null) return { sym: a.sym, off: a.off + (e.o === '+' ? v : -v) };
@@ -653,7 +702,7 @@ class Parser {
       for (let k = suf.length - 1; k >= 0; k--) {
         const s = suf[k];
         if (s.k === 'arr') { if (t.k === 'fn') fail(at, 'array of functions'); if (t.k === 'void') fail(at, 'array of void'); t = arr(t, s.n); }
-        else { if (t.k === 'arr' || t.k === 'fn') fail(at, 'a function cannot return an array or a function'); t = { k: 'fn', ret: t, params: s.params, names: s.names, va: s.va, proto: s.proto, size: 1, align: 1 }; }
+        else { if (t.k === 'arr' || t.k === 'fn') fail(at, 'a function cannot return an array or a function'); t = { k: 'fn', ret: t, params: s.params, names: s.names, va: s.va, proto: s.proto, kr: s.kr, size: 1, align: 1 }; }
       }
       if (inner) return inner(t);
       return { name, ty: t, t: at };
@@ -668,11 +717,12 @@ class Parser {
       if (this.accept('...')) { va = true; break; }
       const ds = this.declspec();
       if (!ds) {
-        if (this.peek().t === 'id' && !params.length) fail(this.peek(), 'old-style parameter lists are not supported');
+        if (this.peek().t === 'id' && !KW.has(this.peek().v) && !params.length) return this.idlist();
         fail(this.peek(), 'expected a parameter');
       }
       const d = this.declarator(true)(ds.ty);
       let ty = d.ty;
+      if (krin(ty)) fail(this.peek(), 'a parameter list of names outside a function definition');
       if (ty.k === 'arr') ty = ptr(ty.of);
       if (ty.k === 'fn') ty = ptr(ty);
       if (ty.k === 'void') fail(this.peek(), 'a parameter of type void');
@@ -683,11 +733,52 @@ class Parser {
     this.expect(')');
     return { k: 'fn', params, names, va, proto };
   }
+  idlist() {
+    const names = [];
+    for (;;) {
+      const t = this.peek();
+      if (t.t !== 'id' || KW.has(t.v) || this.istype()) fail(t, 'expected a parameter name' + (t.s ? ' before ' + t.s : ''));
+      this.next();
+      if (names.includes(t.v)) fail(t, 'parameter ' + t.v + ' named twice');
+      names.push(t.v);
+      if (names.length > 64) fail(t, 'too many parameters');
+      if (!this.accept(',')) break;
+    }
+    this.expect(')');
+    return { k: 'fn', params: names.map(() => T.int), names, va: false, proto: false, kr: true };
+  }
+  krdecls(d) {
+    const ty = d.ty, got = new Map();
+    while (!this.is('{')) {
+      const at = this.peek();
+      const ds = this.declspec();
+      if (!ds) fail(at, 'expected a parameter declaration or {' + (at.s ? ' before ' + at.s : ''));
+      if (ds.sc) fail(at, 'storage class ' + ds.sc + ' on a parameter');
+      if (this.is(';')) fail(at, 'a parameter declaration that names no parameter');
+      for (;;) {
+        const p = this.declarator(false)(ds.ty);
+        if (!ty.names.includes(p.name)) fail(p.t, p.name + ' is not in the parameter list');
+        if (got.has(p.name)) fail(p.t, 'parameter ' + p.name + ' declared twice');
+        if (this.is('=')) fail(p.t, 'parameter ' + p.name + ' with an initializer');
+        if (krin(p.ty)) fail(p.t, 'a parameter list of names outside a function definition');
+        let pt = p.ty;
+        if (pt.k === 'arr') pt = ptr(pt.of);
+        if (pt.k === 'fn') pt = ptr(pt);
+        if (pt.k === 'void') fail(p.t, 'a parameter of type void');
+        got.set(p.name, pt);
+        if (!this.accept(',')) break;
+      }
+      this.expect(';');
+    }
+    d.ty = Object.assign({}, ty, { params: ty.names.map(n => got.get(n) || T.int), kr: false, knr: true });
+  }
   typename() {
     const ds = this.declspec();
     if (!ds) fail(this.peek(), 'expected a type');
     if (ds.sc) fail(this.peek(), 'storage class in a type name');
-    return this.declarator(true)(ds.ty).ty;
+    const ty = this.declarator(true)(ds.ty).ty;
+    if (krin(ty)) fail(this.peek(), 'a parameter list of names outside a function definition');
+    return ty;
   }
 
   unit() {
@@ -699,7 +790,9 @@ class Parser {
       if (this.accept(';')) continue;
       for (;;) {
         const d = this.declarator(false)(ds.ty);
+        if (d.ty.k === 'fn' && d.ty.kr && !krin(d.ty.ret) && !d.ty.params.some(krin) && !this.is(';') && !this.is(',') && !this.is('=')) { this.krdecls(d); this.funcdef(d, ds.sc); break; }
         if (d.ty.k === 'fn' && this.is('{')) { this.funcdef(d, ds.sc); break; }
+        if (krin(d.ty)) fail(d.t, 'a parameter list of names outside a function definition');
         this.globaldecl(d, ds.sc);
         if (this.accept(',')) continue;
         this.expect(';');
@@ -713,12 +806,12 @@ class Parser {
     if (d.ty.k === 'fn') {
       if (old && old.k !== 'func') fail(d.t, d.name + ' redeclared as a function');
       if (old) { if (d.ty.proto) old.ty = d.ty; return; }
-      this.scope.vars.set(d.name, { k: 'func', name: d.name, ty: d.ty, label: sc === 'static' ? this.local(d.name) : d.name, static: sc === 'static' });
+      this.scope.vars.set(d.name, { k: 'func', name: d.name, ty: d.ty, label: sc === 'static' ? this.local(d.name) : d.name, static: sc === 'static', t: d.t });
       return;
     }
     let s = old;
     if (s && s.k !== 'var') fail(d.t, d.name + ' redeclared');
-    if (!s) { s = { k: 'var', name: d.name, ty: d.ty, where: 'global', label: sc === 'static' ? this.local(d.name) : d.name, static: sc === 'static' }; this.scope.vars.set(d.name, s); }
+    if (!s) { s = { k: 'var', name: d.name, ty: d.ty, where: 'global', label: sc === 'static' ? this.local(d.name) : d.name, static: sc === 'static', t: d.t }; this.scope.vars.set(d.name, s); }
     else if (s.ty.k === 'arr' && s.ty.n < 0 && d.ty.k === 'arr') s.ty = d.ty;
     if (this.accept('=')) {
       if (sc === 'extern') fail(d.t, 'extern ' + d.name + ' with an initializer');
@@ -733,12 +826,12 @@ class Parser {
     for (const s of this.scope.vars.values()) {
       if (s.k === 'var' && s.tentative && !s.defined) {
         if (s.ty.k === 'arr' && s.ty.n < 0) s.ty = arr(s.ty.of, 1);
-        if ((isagg(s.ty)) && !s.ty.complete) fail(null, 'incomplete type for ' + s.name);
+        if ((isagg(s.ty)) && !s.ty.complete) fail(s.t, 'incomplete type for ' + s.name);
         const y = this.obj.sym(s.label);
         if (s.static) { this.obj.bss = round(this.obj.bss, Math.max(4, s.ty.align)); y.sec = 'B'; y.off = this.obj.bss; y.global = false; this.obj.bss += s.ty.size; }
         else { y.sec = 'C'; y.size = Math.max(y.size, s.ty.size); }
       }
-      if (s.k === 'func' && s.static && s.used && !s.defined) fail(null, 'static function ' + s.name + ' is used but not defined');
+      if (s.k === 'func' && s.static && s.used && !s.defined) fail(s.t, 'static function ' + s.name + ' is used but not defined');
     }
   }
   local(name) { return name + '.' + (++this.nstatic); }
@@ -748,42 +841,56 @@ class Parser {
       const list = [];
       while (!this.accept('}')) {
         let des = null;
-        if (this.is('.') && this.peek(1).t === 'id') { this.next(); des = { field: this.ident() }; this.expect('='); }
-        else if (this.is('[')) { this.next(); des = { index: this.constexpr() }; this.expect(']'); this.expect('='); }
+        const path = [];
+        for (;;) {
+          if (this.is('.') && this.peek(1).t === 'id') { this.next(); path.push({ field: this.ident() }); }
+          else if (this.is('[')) { this.next(); path.push({ index: this.constexpr() }); this.expect(']'); }
+          else break;
+          if (path.length > LIM.nest) fail(this.peek(), 'designator too deep');
+        }
+        if (path.length) { this.expect('='); des = Object.assign({ rest: path.slice(1) }, path[0]); }
         const x = this.initlist(); x.des = des; list.push(x);
         if (list.length > 1 << 20) fail(this.peek(), 'initializer too long');
         if (!this.accept(',')) { this.expect('}'); break; }
       }
       return { list };
     }
-    return { e: this.assign(), t: this.peek() };
+    const t = this.peek();
+    return { e: this.assign(), t };
   }
-  flatten(ty, init, base, out) {
+  flatten(ty, init, base, out, bf) {
     if (ty.k === 'arr') {
-      if (init.e && init.e.op === 'str' && ty.of.k === 'int' && ty.of.size === 1) { out.push({ off: base, str: init.e, n: ty.n }); return Math.max(init.e.bytes.length + 1, 0); }
-      if (!init.list) fail(init.t, 'an array needs a braced initializer');
-      if (init.list.length === 1 && init.list[0].e && init.list[0].e.op === 'str' && ty.of.k === 'int' && ty.of.size === 1) return this.flatten(ty, init.list[0], base, out);
-      let i = 0, max = 0;
-      for (const x of init.list) {
-        if (x.des && x.des.index !== undefined) i = Number(x.des.index);
+      const strfor = e => e && e.op === 'str' && ty.of.k === 'int' && ty.of.size === (e.wide ? 4 : 1);
+      if (strfor(init.e)) { out.push({ off: base, str: init.e, n: ty.n, t: init.t }); return init.e.bytes.length / (init.e.wide ? 4 : 1) + 1; }
+      if (!init.list) fail(init.t, init.e && init.e.op === 'str' ? 'a ' + (init.e.wide ? 'wide ' : '') + 'string cannot initialize a ' + tname(ty) : 'an array needs a braced initializer');
+      if (init.list.length === 1 && strfor(init.list[0].e)) return this.flatten(ty, init.list[0], base, out);
+      const L = init.list;
+      let i = 0, max = 0, k = 0;
+      while (k < L.length) {
+        const x = L[k];
+        if (x.des && x.des.field !== undefined) fail(this.peek(), 'a member designator .' + x.des.field + ' for an array');
+        if (x.des) i = Number(x.des.index);
         if (ty.n >= 0 && i >= ty.n) fail(x.t || this.peek(), 'too many initializers');
         if (i < 0 || i > 1 << 24) fail(this.peek(), 'bad array index');
-        this.flatten(ty.of, x, base + i * ty.of.size, out);
+        k = x.des && x.des.rest.length ? this.desinit(ty.of, L, k, base + i * ty.of.size, out, undefined, x.des.rest) : this.subinit(ty.of, L, k, base + i * ty.of.size, out);
         i++; max = Math.max(max, i);
       }
       return max;
     }
     if (isagg(ty)) {
       if (init.e) {
-        if (init.e.ty && isagg(init.e.ty)) { out.push({ off: base, ty, e: init.e }); return 0; }
+        if (init.e.ty && isagg(init.e.ty)) { out.push({ off: base, ty, e: init.e, t: init.t }); return 0; }
         fail(init.t, 'a ' + ty.k + ' needs a braced initializer');
       }
-      let i = 0;
-      for (const x of init.list) {
-        if (x.des && x.des.field !== undefined) { i = ty.fields.findIndex(f => f.name === x.des.field); if (i < 0) fail(this.peek(), 'no member ' + x.des.field); }
+      const L = init.list;
+      let i = 0, k = 0;
+      while (k < L.length) {
+        const x = L[k];
+        if (x.des && x.des.field === undefined) fail(this.peek(), 'an index designator for a ' + ty.k);
+        if (x.des) { i = ty.fields.findIndex(f => f.name === x.des.field); if (i < 0) fail(this.peek(), 'no member ' + x.des.field); }
         if (i >= ty.fields.length) fail(this.peek(), 'too many initializers');
         const f = ty.fields[i];
-        this.flatten(f.ty, x, base + f.off, out);
+        k = x.des && x.des.rest.length ? this.desinit(f.ty, L, k, base + f.off, out, f.bf, x.des.rest) : this.subinit(f.ty, L, k, base + f.off, out, f.bf);
         if (ty.k === 'union') break;
         i++;
       }
@@ -791,11 +898,45 @@ class Parser {
     }
     let x = init;
     while (x.list) { if (x.list.length !== 1) fail(this.peek(), 'too many initializers for a scalar'); x = x.list[0]; }
-    out.push({ off: base, ty, e: this.convert(x.e, ty, x.t) });
+    out.push({ off: base, ty, e: this.convert(x.e, ty, x.t), bf, t: x.t });
     return 0;
   }
-  staticinit(s) {
-    const init = this.initlist();
+  desinit(ty, L, k, base, out, bf, path) {
+    if (!path.length) return this.subinit(ty, L, k, base, out, bf);
+    const d = path[0], at = L[k].t || this.peek();
+    if (ty.k === 'arr') {
+      if (d.index === undefined) fail(at, 'a member designator .' + d.field + ' for an array');
+      let i = Number(d.index);
+      if (i < 0 || ty.n >= 0 && i >= ty.n || i > 1 << 24) fail(at, 'bad array index');
+      k = this.desinit(ty.of, L, k, base + i * ty.of.size, out, undefined, path.slice(1));
+      for (i++; i < ty.n && k < L.length && !L[k].des; i++) k = this.subinit(ty.of, L, k, base + i * ty.of.size, out);
+      return k;
+    }
+    if (!isagg(ty)) fail(at, 'a designator into ' + tname(ty));
+    if (d.field === undefined) fail(at, 'an index designator for a ' + ty.k);
+    let i = ty.fields.findIndex(f => f.name === d.field);
+    if (i < 0) fail(at, 'no member ' + d.field);
+    const f = ty.fields[i];
+    k = this.desinit(f.ty, L, k, base + f.off, out, f.bf, path.slice(1));
+    if (ty.k !== 'union') for (i++; i < ty.fields.length && k < L.length && !L[k].des; i++) { const g = ty.fields[i]; k = this.subinit(g.ty, L, k, base + g.off, out, g.bf); }
+    return k;
+  }
+  subinit(ty, L, k, base, out, bf) {
+    const x = L[k];
+    const whole = x.list || !(ty.k === 'arr' || isagg(ty)) || ty.k === 'arr' && x.e.op === 'str' && ty.of.k === 'int' && ty.of.size === (x.e.wide ? 4 : 1) || isagg(ty) && x.e.ty && isagg(x.e.ty);
+    if (whole) { this.flatten(ty, x, base, out, bf); return k + 1; }
+    if (ty.k === 'arr') {
+      if (ty.n < 0) fail(x.t || this.peek(), 'an array of unknown size needs a braced initializer');
+      for (let i = 0; i < ty.n && k < L.length && (i === 0 || !L[k].des); i++) k = this.subinit(ty.of, L, k, base + i * ty.of.size, out);
+      return k;
+    }
+    const n = ty.k === 'union' ? Math.min(1, ty.fields.length) : ty.fields.length;
+    for (let i = 0; i < n && k < L.length && (i === 0 || !L[k].des); i++) { const f = ty.fields[i]; k = this.subinit(f.ty, L, k, base + f.off, out, f.bf); }
+    return k;
+  }
+  staticinit(s, init) {
+    const at = init && init.t || this.peek();
+    if (!init) init = this.initlist();
     const items = [];
     const n = this.flatten(s.ty, init, 0, items);
     if (s.ty.k === 'arr' && s.ty.n < 0) s.ty = arr(s.ty.of, n);
@@ -804,26 +945,35 @@ class Parser {
     const start = o.dlen;
     o.dgrow(s.ty.size); o.dlen += s.ty.size;
     const y = o.sym(s.label);
-    if (y.sec !== 'U' && y.sec !== 'C') fail(null, s.name + ' defined twice');
+    if (y.sec !== 'U' && y.sec !== 'C') fail(at, s.name + ' defined twice');
     y.sec = 'D'; y.off = start; y.global = !s.static; y.size = s.ty.size;
     s.defined = true;
-    for (const it of items) this.staticitem(start + it.off, it);
+    for (const it of items) this.staticitem(start + it.off, it, it.t || at);
   }
-  staticitem(at, it) {
+  staticitem(at, it, w) {
     const o = this.obj;
     if (it.str) {
-      const b = it.str.bytes;
-      const n = it.n < 0 ? b.length + 1 : it.n;
-      if (b.length > n) fail(null, 'string too long for its array');
+      const b = it.str.bytes, u = it.str.wide ? 4 : 1;
+      const n = (it.n < 0 ? b.length / u + 1 : it.n) * u;
+      if (b.length > n) fail(w, 'string too long for its array');
       o.data.set(b.subarray(0, Math.min(b.length, n)), at);
       return;
     }
-    if (isagg(it.ty)) fail(null, 'a static structure needs a braced initializer');
+    if (isagg(it.ty)) fail(w, 'a static structure needs a braced initializer');
     const v = this.fold(it.e);
+    if (it.bf) {
+      if (v === null) fail(w, 'initializer is not constant');
+      const f = it.bf, d = o.data, m = this.bfmask(f);
+      let u = 0;
+      for (let k = 0; k < f.S; k++) u |= d[at + k] << 8 * k;
+      u = (u & ~(m << f.pos) | (Number(BigInt.asUintN(32, BigInt(v))) & m) << f.pos) >>> 0;
+      for (let k = 0; k < f.S; k++) d[at + k] = u >>> 8 * k & 255;
+      return;
+    }
     if (v !== null) { this.dput(at, v, it.ty); return; }
     const a = this.addrconst(it.e);
-    if (!a || a.num !== undefined && !a.sym) { if (a && a.num !== undefined) { this.dput(at, a.num, it.ty); return; } fail(null, 'initializer is not constant'); }
-    if (it.ty.size !== 4) fail(null, 'an address in a field smaller than a word');
+    if (!a || a.num !== undefined && !a.sym) { if (a && a.num !== undefined) { this.dput(at, a.num, it.ty); return; } fail(w, 'initializer is not constant'); }
+    if (it.ty.size !== 4) fail(w, 'an address in a field smaller than a word');
     o.rel.push({ sec: 'D', off: at, sym: a.sym, add: a.off });
   }
   dput(at, v, ty) {
@@ -837,10 +987,11 @@ class Parser {
   strlit(e) {
     if (e.label) return e.label;
     const o = this.obj;
-    const name = '.str' + (++o.nstr);
-    o.dgrow(e.bytes.length + 1);
+    const name = '.str' + (++o.nstr), u = e.wide ? 4 : 1;
+    if (e.wide) o.dalign(4);
+    o.dgrow(e.bytes.length + u);
     const y = o.sym(name); y.sec = 'D'; y.off = o.dlen; y.global = false;
-    o.data.set(e.bytes, o.dlen); o.data[o.dlen + e.bytes.length] = 0; o.dlen += e.bytes.length + 1;
+    o.data.set(e.bytes, o.dlen); o.data.fill(0, o.dlen + e.bytes.length, o.dlen + e.bytes.length + u); o.dlen += e.bytes.length + u;
     e.label = name;
     return name;
   }
@@ -849,8 +1000,14 @@ class Parser {
     let s = this.scope.vars.get(d.name);
     if (s && s.k !== 'func') fail(d.t, d.name + ' redeclared as a function');
     if (s && s.defined) fail(d.t, d.name + ' defined twice');
-    if (!s) { s = { k: 'func', name: d.name, ty: d.ty, label: sc === 'static' ? this.local(d.name) : d.name, static: sc === 'static' }; this.scope.vars.set(d.name, s); }
-    s.ty = d.ty; s.defined = true;
+    if (!s) { s = { k: 'func', name: d.name, ty: d.ty, label: sc === 'static' ? this.local(d.name) : d.name, static: sc === 'static', t: d.t }; this.scope.vars.set(d.name, s); }
+    if (d.ty.knr && s.ty && s.ty.k === 'fn' && s.ty.proto) {
+      const p = s.ty;
+      if (p.va || p.params.length !== d.ty.params.length) fail(d.t, d.name + ' does not match its prototype: ' + d.ty.params.length + ' parameter' + (d.ty.params.length === 1 ? '' : 's') + ' here, ' + p.params.length + (p.va ? ' and ...' : '') + ' there');
+      p.params.forEach((pt, k) => { if (tname(argpromote(pt)) !== tname(argpromote(d.ty.params[k]))) fail(d.t, 'parameter ' + d.ty.names[k] + ' of ' + d.name + ' does not match its prototype'); });
+      if (tname(p.ret) !== tname(d.ty.ret)) fail(d.t, d.name + ' does not match its prototype: it returns ' + tname(d.ty.ret));
+    } else s.ty = d.ty;
+    s.defined = true;
     const ty = d.ty;
     if (ty.va && !ty.params.length) fail(d.t, 'a variadic function needs a named parameter');
     const fn = this.fn = { name: d.name, ty, ir: [], frame: 0, labels: new Map(), sret: isagg(ty.ret), brk: [], cont: [], sw: [] };
@@ -905,14 +1062,15 @@ class Parser {
     if (this.accept(';')) return;
     for (;;) {
       const d = this.declarator(false)(ds.ty);
+      if (krin(d.ty)) fail(d.t, 'a parameter list of names outside a function definition');
       if (ds.sc === 'typedef') this.scope.vars.set(d.name, { k: 'typedef', ty: d.ty });
       else if (d.ty.k === 'fn' || ds.sc === 'extern') {
         const g = this.globalscope();
         let s = g.vars.get(d.name);
-        if (!s) { s = d.ty.k === 'fn' ? { k: 'func', name: d.name, ty: d.ty, label: d.name } : { k: 'var', name: d.name, ty: d.ty, where: 'global', label: d.name }; g.vars.set(d.name, s); }
+        if (!s) { s = d.ty.k === 'fn' ? { k: 'func', name: d.name, ty: d.ty, label: d.name, t: d.t } : { k: 'var', name: d.name, ty: d.ty, where: 'global', label: d.name, t: d.t }; g.vars.set(d.name, s); }
         this.scope.vars.set(d.name, s);
       } else if (ds.sc === 'static') {
-        const s = { k: 'var', name: d.name, ty: d.ty, where: 'global', label: this.local(d.name), static: true };
+        const s = { k: 'var', name: d.name, ty: d.ty, where: 'global', label: this.local(d.name), static: true, t: d.t };
         this.scope.vars.set(d.name, s);
         if (this.accept('=')) this.staticinit(s);
         else { s.tentative = true; this.globalscope().vars.set(s.label, s); }
@@ -943,12 +1101,14 @@ class Parser {
     this.emit('LADDR', s.off); this.emit('ZERO', s.ty.size);
     for (const it of items) {
       if (it.str) {
-        const n = it.n < 0 ? it.str.bytes.length + 1 : Math.min(it.n, it.str.bytes.length + 1);
-        if (it.str.bytes.length > (it.n < 0 ? Infinity : it.n)) fail(null, 'string too long for its array');
-        this.emit('LADDR', s.off + it.off); this.emit('CONST', 0, { sym: this.strlit(it.str) }); this.emit('COPY', n); this.emit('POP');
+        const u = it.str.wide ? 4 : 1, len = it.str.bytes.length / u;
+        const n = it.n < 0 ? len + 1 : Math.min(it.n, len + 1);
+        if (len > (it.n < 0 ? Infinity : it.n)) fail(it.t || this.peek(), 'string too long for its array');
+        this.emit('LADDR', s.off + it.off); this.emit('CONST', 0, { sym: this.strlit(it.str) }); this.emit('COPY', n * u); this.emit('POP');
         continue;
       }
-      const lv = { op: 'deref', e: { op: 'raw', ir: [['LADDR', s.off + it.off]], ty: ptr(it.ty) }, ty: it.ty, lv: true };
+      let lv = { op: 'deref', e: { op: 'raw', ir: [['LADDR', s.off + it.off]], ty: ptr(it.ty) }, ty: it.ty, lv: true };
+      if (it.bf) lv = { op: 'member', e: lv, off: 0, ty: it.bf.uns && it.bf.w === 32 ? T.uint : T.int, lv: true, bf: it.bf };
       this.gen({ op: 'assign', l: lv, r: it.e, ty: it.ty }, true);
     }
   }
@@ -1216,7 +1376,7 @@ class Parser {
         case '(':
           if (this.istype(1)) {
             this.next(); const ty = this.typename(); this.expect(')');
-            if (this.is('{')) fail(this.peek(), 'compound literals are not supported');
+            if (this.is('{')) return this.postfix(this.clit(ty, t));
             const e = this.unary();
             if (isagg(ty)) fail(t, 'cast to a ' + ty.k);
             if (ty.k === 'void') return { op: 'cast', e, ty, t };
@@ -1229,7 +1389,10 @@ class Parser {
     if (t.t === 'id' && t.v === 'sizeof') {
       this.next();
       let ty;
-      if (this.is('(') && this.istype(1)) { this.next(); ty = this.typename(); this.expect(')'); }
+      if (this.is('(') && this.istype(1)) {
+        this.next(); ty = this.typename(); this.expect(')');
+        if (this.is('{')) { const save = this.fn ? this.fn.ir.length : 0; ty = this.postfix(this.clit(ty, t)).ty; if (this.fn) this.fn.ir.length = save; }
+      }
       else { const save = this.fn ? this.fn.ir.length : 0; ty = this.unary().ty; if (this.fn) this.fn.ir.length = save; }
       if (ty.k === 'fn' || ty.k === 'void' || (ty.k === 'arr' && ty.n < 0) || (isagg(ty) && !ty.complete)) fail(t, 'sizeof of an incomplete type');
       return { op: 'num', v: ty.size, ty: T.uint, t };
@@ -1237,8 +1400,21 @@ class Parser {
     return this.postfix();
   }
   incable(e, t) { if (!e.lv || !isscalar(e.ty)) fail(t, 'bad operand for ' + t.v); }
-  postfix() {
-    let e = this.primary();
+  clit(ty, t) {
+    if (ty.k === 'fn' || ty.k === 'void') fail(t, 'a compound literal of type ' + tname(ty));
+    if (isagg(ty) && !ty.complete) fail(t, 'a compound literal of incomplete type ' + tname(ty));
+    const init = this.initlist();
+    if (ty.k === 'arr' && ty.n < 0) ty = arr(ty.of, this.flatten(ty, init, 0, []));
+    if (!this.fn) {
+      const s = { k: 'var', name: '(literal)', ty, where: 'global', label: this.local('.lit'), static: true };
+      this.staticinit(s, init);
+      return { op: 'var', sym: s, ty: s.ty, lv: true, t };
+    }
+    const s = { k: 'var', name: '(literal)', ty, where: 'local', off: this.alloc(ty) };
+    return { op: 'clit', sym: s, init, ty, lv: true, t };
+  }
+  postfix(e0) {
+    let e = e0 || this.primary();
     for (;;) {
       const t = this.peek();
       if (t.t !== 'p') return e;
@@ -1302,8 +1478,16 @@ class Parser {
       return { op: 'num', v: t.v, ty: t.uns ? T.uint : T.int, t };
     }
     if (t.t === 'str') {
+      const parts = [t];
+      while (this.peek().t === 'str') { parts.push(this.next()); if (parts.reduce((n, p) => n + p.v.length, 0) > LIM.strlen) fail(t, 'string too long'); }
+      if (parts.some(p => p.wide)) {
+        const runes = [].concat(...parts.map(p => p.runes || Array.from(P9.str(new Uint8Array(p.v)), c => c.codePointAt(0))));
+        const bytes = new Uint8Array(runes.length * 4), dv = new DataView(bytes.buffer);
+        runes.forEach((r, k) => dv.setUint32(4 * k, r, true));
+        return { op: 'str', bytes, wide: true, ty: arr(T.uint, runes.length + 1), t, lv: false };
+      }
       let b = t.v.slice();
-      while (this.peek().t === 'str') { b = b.concat(this.next().v); if (b.length > LIM.strlen) fail(t, 'string too long'); }
+      for (const p of parts.slice(1)) { b = b.concat(p.v); if (b.length > LIM.strlen) fail(t, 'string too long'); }
       const bytes = new Uint8Array(b);
       return { op: 'str', bytes, ty: arr(T.char, bytes.length + 1), t, lv: false };
     }
@@ -1338,6 +1522,7 @@ class Parser {
     const ff = isflt(from), tf = isflt(to), f64 = is64(from), t64 = is64(to);
     if (ff && tf) { if (to.size === 4 && from.size === 8) E1('FROUND'); return; }
     if (ff) { if (t64) E1(to.uns ? 'D2UV' : 'D2V'); else { E1(to.uns && to.size === 4 ? 'D2U' : 'D2I'); if (isint(to) && to.size < 4) this.ext(to); } return; }
+    if (tf && f64 && to.size === 4) { E1(from.uns ? 'UV2F' : 'V2F'); return; }
     if (tf) { E1(f64 ? (from.uns ? 'UV2D' : 'V2D') : isint(from) && from.uns ? 'U2D' : 'I2D'); if (to.size === 4) E1('FROUND'); return; }
     if (f64 && t64) return;
     if (f64) { E1('V2I'); if (isint(to) && to.size < 4) this.ext(to); return; }
@@ -1391,6 +1576,7 @@ class Parser {
       case 'deref': return this.gen(e.e);
       case 'member': this.genaddr(e.e); if (e.off) this.emit('ADDI', e.off); return;
       case 'str': this.emit('CONST', 0, { sym: this.strlit(e) }); return;
+      case 'clit': this.localinit(e.sym, e.init); this.emit('LADDR', e.sym.off); return;
       case 'call': case 'cond': case 'comma': case 'assign':
         if (isagg(e.ty)) return this.gen(e);
     }
@@ -1407,6 +1593,7 @@ class Parser {
       case 'num': if (!drop) this.kconst(e.v, e.ty); return;
       case 'str': this.genaddr(e); break;
       case 'raw': for (const [op, imm] of e.ir) E1(op, imm); break;
+      case 'clit': this.localinit(e.sym, e.init); return this.gen({ op: 'var', sym: e.sym, ty: e.ty, lv: true, t: e.t }, drop);
       case 'ident': fail(e.t, 'undeclared ' + e.name);
       case 'var':
         if (e.sym.k === 'func') { this.emit('CONST', 0, { sym: e.sym.label }); e.sym.used = true; break; }
@@ -1812,19 +1999,40 @@ DESCRIPTION
      Plan 9 C allows, designated initializers, and bit fields,
      laid out as the i386 compilers lay them out), typedef,
      functions, recursion,
-     function pointers, every statement, string literals,
-     initializers, structures passed, returned and assigned by
-     value. The preprocessor has #include, #define (object-like
+     function pointers, K&R definitions, every statement,
+     string literals, initializers, compound literals,
+     structures passed, returned and assigned by value. The preprocessor has #include, #define (object-like
      and function-like, with # and ## and ...), #undef, #if
      with defined, #ifdef, #ifndef, #elif, #else, #endif and
      #error; #pragma is ignored. char is signed. Character
      constants are UTF-8 aware, as in Plan 9: 'é' is the rune's
      value.
 
+     A wide string L"..." is an array of Rune (32 bits,
+     unsigned), as in Plan 9, and L'x' is a Rune; print's %S
+     prints one. U"..." is the same, u8"..." is UTF-8, and
+     \\u and \\U name a character by its code point. u"..." (16
+     bits) is refused.
+
+     A K&R definition, int f(a, b) char *a; {...}, gives its
+     parameters their declared types (int if undeclared) and
+     no prototype: callers promote the arguments, char and
+     short to int and float to double, and the function makes
+     them its own types again. If a prototype came first, the
+     definition must agree with it after promotion, and calls
+     are checked against the prototype.
+
+     A compound literal (T){...} in a function is an object in
+     its frame, made again each time the expression is
+     evaluated; at file scope it is static data, so its address
+     is a constant.
+
      Eight-byte types and doubles are aligned to 4 in
      structures, as on the i386. A float argument is passed as a
      double and made a float again by the function. Floating
-     constants may have the suffix f; integer ones u, l, ll.
+     constants, decimal or hexadecimal (0x1.8p3), are rounded
+     once, to double or with the suffix f to float; integer ones u, l, ll. A vlong becomes a
+     float by one rounding (V2F in j(6)), not two.
 
      _sys(n), for a constant n, is the instruction SYSCALL n: it
      makes the function it is in a system call with that
@@ -1844,10 +2052,9 @@ SEE ALSO
      jl(1), j(6), intro(2), mk(1)
 
 BUGS
-     No K&R definitions, no compound literals, no wide strings
-     and no hexadecimal floating constants. A vlong converted to
-     a float is rounded twice, through double. A macro call
-     cannot span a preprocessor directive.
+     No 16-bit strings, no u8 character
+     constants, no %a in print. A macro call cannot span a
+     preprocessor directive.
 `);
 
 cmd('jl', '[-l] [-o out] file.j ... [lib.a ...]', async function (p) {

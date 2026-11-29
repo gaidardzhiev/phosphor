@@ -656,7 +656,7 @@ class Awk {
       case 'group': return this.ev(n.e);
       case 'var': return this.getvar(n.v);
       case 'field': return this.getfield(Math.trunc(this.num(await this.ev(n.e))));
-      case 'index': return this.array(n.a).get(await this.subscript(n.s));
+      case 'index': { const a = this.array(n.a), k = await this.subscript(n.s); if (!a.has(k)) a.set(k, undefined); return a.get(k); }
       case 'in': {
         const key = n.keys.length > 1 ? (await Promise.all(n.keys.map(x => this.ev(x)))).map(x => this.str(x)).join(this.str(this.G.get('SUBSEP'))) : this.str(await this.ev(n.keys[0]));
         return this.array(n.a).has(key) ? 1 : 0;

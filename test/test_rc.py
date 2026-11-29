@@ -51,6 +51,9 @@ CASES = [
     ("echo (a b c)(2)", "a2 b2 c2\n"),
     ("whatis cd", "builtin cd\n"),
     ("a=(1 2 3); for(i) echo $i", ""),
+    ("echo a\\", "a\n"),
+    ("echo a\\\nb", "a b\n"),
+    ("echo a\\\n", "a\n"),
 ]
 
 

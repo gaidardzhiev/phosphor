@@ -306,7 +306,7 @@ def test_readme_tour(sys):
     """The README's five-minute tour runs as printed (but for the lines
     that dial out or take over the screen)."""
     import pathlib
-    text = pathlib.Path(__file__).resolve().parent.parent.joinpath('README.md').read_text()
+    text = pathlib.Path(__file__).resolve().parent.parent.joinpath('readme.md').read_text()
     block = text.split('Type *tour* for a guided version')[1].split('```')[1]
     lines = [re.split(r'\s+# ', l)[0].rstrip() for l in block.splitlines()[1:] if l.strip()]
     ran = 0

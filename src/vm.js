@@ -42,7 +42,7 @@ J.OPS = [
   ['FADD', 0], ['FSUB', 0], ['FMUL', 0], ['FDIV', 0], ['FNEG', 0], ['FROUND', 0],
   ['FEQ', 0], ['FNE', 0], ['FLT', 0], ['FLE', 0], ['FGT', 0], ['FGE', 0],
   ['I2D', 0], ['U2D', 0], ['V2D', 0], ['UV2D', 0], ['D2I', 0], ['D2U', 0], ['D2V', 0], ['D2UV', 0],
-  ['RET8', 0], ['RESULT8', 1], ['FCALL', 1],
+  ['RET8', 0], ['RESULT8', 1], ['FCALL', 1], ['V2F', 0], ['UV2F', 0],
 ];
 J.OP = {};
 J.OPS.forEach(([n, i], k) => { J.OP[n] = k; });
@@ -299,6 +299,8 @@ class VM {
             if ((fp - SLO) >>> 0 >= SSZ - 4 || (fp & 3)) throw new Fault('read', fp);
             sp = fp; fp = w[sp >> 2]; pc = w[(sp + 4) >> 2]; sp += 8; break;
           case 115: sp += imm[i]; if ((sp - SLO) >>> 0 > SSZ) throw new Fault('read', sp); sp -= 8; if ((sp - SLO) >>> 0 >= SSZ) throw new Fault('stack', sp); w[sp >> 2] = rv; w[(sp + 4) >> 2] = this.rv2; pc += 5; break;
+          case 117: dv.setFloat64(sp, J.roundbin(dv.getBigInt64(sp, true), 0, true), true); pc++; break;
+          case 118: dv.setFloat64(sp, J.roundbin(dv.getBigUint64(sp, true), 0, true), true); pc++; break;
           case 116: {
             this.pc = pc; this.sp = sp; this.fp = fp;
             const r = this.fcall(imm[i]);
@@ -569,11 +571,11 @@ class VM {
         if (e) { this.span(e, 4, true); this.dv.setInt32(e, a + used, true); }
         return { d };
       }
-      case 24: return { d: D(0) * Math.pow(2, A(2)) };
+      case 24: return { d: J.ldexp(D(0), A(2)) };
       case 25: {
         const d = D(0), ep = A(2);
         let e = 0, f = d;
-        if (d !== 0 && isFinite(d)) { e = Math.floor(Math.log2(Math.abs(d))) + 1; f = d / Math.pow(2, e); if (Math.abs(f) >= 1) { f /= 2; e++; } if (Math.abs(f) < 0.5) { f *= 2; e--; } }
+        if (d !== 0 && isFinite(d)) { e = Math.floor(Math.log2(Math.abs(d))) + 1; f = J.ldexp(d, -e); if (Math.abs(f) >= 1) { f /= 2; e++; } if (Math.abs(f) < 0.5) { f *= 2; e--; } }
         if (ep) { this.span(ep, 4, true); this.dv.setInt32(ep, e, true); }
         return { d: f };
       }
@@ -635,6 +637,29 @@ J.UREG = ['pc', 'sp', 'fp', 'rv', 'rv2'];
 J.d2i = d => d !== d ? 0 : d >= 2147483647 ? 2147483647 : d <= -2147483648 ? -2147483648 : Math.trunc(d) | 0;
 J.d2u = d => d !== d || d <= 0 ? 0 : d >= 4294967295 ? -1 : Math.trunc(d) | 0;
 J.d2v = d => d !== d ? 0n : d >= 9223372036854775807 ? 9223372036854775807n : d <= -9223372036854775808 ? -9223372036854775808n : BigInt(Math.trunc(d));
+J.roundbin = (m, e, single) => {
+  const p = single ? 24 : 53, emin = single ? -149 : -1074;
+  const neg = m < 0n;
+  if (neg) m = -m;
+  if (m === 0n) return neg ? -0 : 0;
+  const n = m.toString(2).length;
+  if (e + n > 1100) return neg ? -Infinity : Infinity;
+  if (e + n < emin - 1) return neg ? -0 : 0;
+  const lsb = Math.max(e + n - p, emin), sh = lsb - e;
+  if (sh > 0) {
+    const s = BigInt(sh), rem = m & ((1n << s) - 1n), half = 1n << (s - 1n);
+    m >>= s;
+    if (rem > half || (rem === half && (m & 1n))) m++;
+  } else m <<= BigInt(-sh);
+  let r = Number(m) * 2 ** lsb;
+  if (single) r = Math.fround(r);
+  return neg ? -r : r;
+};
+J.ldexp = (y, n) => {
+  if (n > 1023) { y *= 2 ** 1023; n -= 1023; if (n > 1023) { y *= 2 ** 1023; n -= 1023; if (n > 1023) n = 1023; } }
+  else if (n < -1022) { y *= 2 ** -969; n += 969; if (n < -1022) { y *= 2 ** -969; n += 969; if (n < -1022) n = -1022; } }
+  return y * 2 ** n;
+};
 J.d2uv = d => d !== d || d <= 0 ? 0n : d >= 18446744073709551615 ? 18446744073709551615n : BigInt(Math.trunc(d));
 J.FMATH = {
   3: Math.sqrt, 4: Math.floor, 5: Math.ceil, 6: Math.trunc, 7: Math.abs, 8: Math.sin, 9: Math.cos, 10: Math.tan,
@@ -646,7 +671,7 @@ J.dtoa = function (d, conv, prec, flags) {
   if (d === Infinity) return '+Inf';
   if (d === -Infinity) return '-Inf';
   if (prec < 0) prec = 6;
-  if (prec > 400) prec = 400;
+  if (prec > 1100) prec = 1100;
   const alt = flags & 1, up = conv === 'E' || conv === 'G';
   const neg = d < 0 || Object.is(d, -0);
   const x = Math.abs(d);
@@ -832,6 +857,8 @@ DESCRIPTION
                         frexp. dtoa is correctly rounded (ties to
                         even), strtod too; the others are the
                         browser's.
+        117  V2F UV2F   a vlong (or uvlong) to float, rounded once,
+                        left as a double
 
      Calls: the caller pushes the arguments from the last to
      the first, so the first is at the lowest address, each in a

@@ -28,7 +28,7 @@ const I = {
   f64eq: 0x61, f64ne: 0x62, f64lt: 0x63, f64gt: 0x64, f64le: 0x65, f64ge: 0x66,
   i64add: 0x7c, i64sub: 0x7d, i64mul: 0x7e, i64divs: 0x7f, i64divu: 0x80, i64rems: 0x81, i64remu: 0x82, i64and: 0x83, i64or: 0x84, i64xor: 0x85,
   i64shl: 0x86, i64shrs: 0x87, i64shru: 0x88, f64neg: 0x9a, f64add: 0xa0, f64sub: 0xa1, f64mul: 0xa2, f64div: 0xa3,
-  wrap: 0xa7, extends: 0xac, extendu: 0xad, f32demote: 0xb6, f64i32s: 0xb7, f64i32u: 0xb8, f64i64s: 0xb9, f64i64u: 0xba, f64promote: 0xbb,
+  wrap: 0xa7, extends: 0xac, extendu: 0xad, f32i64s: 0xb4, f32i64u: 0xb5, f32demote: 0xb6, f64i32s: 0xb7, f64i32u: 0xb8, f64i64s: 0xb9, f64i64u: 0xba, f64promote: 0xbb,
 };
 
 function decode(text, base, syms) {
@@ -330,6 +330,7 @@ J.wtranslate = function (text, base, syms, dloKnown) {
         case OP.I2D: case OP.U2D: top(); set(L.x); grow4(pc); get(L.sp); get(L.x); e(s.op === OP.I2D ? I.f64i32s : I.f64i32u); mem(I.f64store); break;
         case OP.V2D: get(L.sp); ld64(0); e(I.f64i64s); mem(I.f64store); break;
         case OP.UV2D: get(L.sp); ld64(0); e(I.f64i64u); mem(I.f64store); break;
+        case OP.V2F: case OP.UV2F: get(L.sp); ld64(0); e(s.op === OP.V2F ? I.f32i64s : I.f32i64u); e(I.f64promote); mem(I.f64store); break;
         case OP.D2I: case OP.D2U: ldf(0); set(L.fa); spadd(4); settop(() => { get(L.fa); e(0xfc); leb(s.op === OP.D2I ? 2 : 3, c); }); break;
         case OP.D2V: case OP.D2UV: get(L.sp); ldf(0); e(0xfc); leb(s.op === OP.D2V ? 6 : 7, c); mem(I.i64store); break;
         case OP.RET8:

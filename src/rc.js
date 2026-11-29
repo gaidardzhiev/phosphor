@@ -343,6 +343,7 @@ class Parser {
       if (s[j] === '\\' && s[j + 1] === '\n') break;
       j++;
     }
+    if (j === this.i) return null;
     const out = s.slice(this.i, j);
     this.i = j;
     return { t: 'lit', s: out, q: false };

@@ -201,6 +201,7 @@ def d(sys):
     ('length($1) == 3 && $3 ~ /^[a-z]+$/ { c++ } END { print c }', '3\n'),
     ('$3 !~ /9/ { print $3 }', 'unix\nc\ngo\n'),
     ('BEGIN { s = sprintf("%c%c", 65, "bc"); print s }', 'Ab\n'),
+    ('BEGIN { x[1]; if (x[2] == "") n = 0; if (3 in x) n = 9; for (k in x) n++; print n, length(x) }', '2 2\n'),
 ])
 def test_awk(d, prog, want):
     d.page.evaluate('s => __t.fs.write("/tmp/prog", s)', prog)
