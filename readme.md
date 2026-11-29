@@ -19,7 +19,7 @@ Or just go to:
 
 ## DESCRIPTION
 
-*phosphor* is a small Plan 9 that runs in one browser tab, behind a green CRT. It is written in plain JavaScript, HTML and CSS, with no dependencies and no build step, and *index.html* runs when it is opened straight from disk. It gives the visitor *rc*, a name space of their own, and a system in which everything is a file: the devices, the processes, the environment, the network, the windows, and the editors' windows.
+*phosphor* is a small Plan 9 implementation that runs in one browser tab. It gives the visitor *rc*, a name space of their own, and a system in which everything is a file: the devices, the processes, the environment, the network, the windows, and the editors' windows. It speaks 9P2000 across local tabs, WebSockets, and WebRTC, keeps daily snapshots in a content-addressed block store, runs *rio* and *acme*, offloads *cpu* shells to Web Workers, and compiles K&R C into a preempted virtual machine with WebAssembly translation.
 
 ```
 devices         /dev: the console, the clock, the window, the host
