@@ -232,7 +232,7 @@ help        man lookman help tour fortune
 other       chat chatfs kvfs hellofs import export get
 ```
 
-A program is an async JavaScript function in the system image, which reads as `#!/sys/js` followed by its source, so `cat /bin/ls` shows the code. *chat*, *lc*, *label*, *tour* and *winwatch* are rc scripts in */rc/bin*. *readelf*, *free*, *uname*, *dmesg* and the other programs of the old Linux-like shell are kept and say what they actually read.
+A program is an async JavaScript function in the system image, which reads as `#!/sys/js` followed by its source, so `cat /bin/ls` shows the code. *chat*, *lc*, *label*, *tour* and *winwatch* are rc scripts in */rc/bin*. *readelf*, *free*, *uname*, *dmesg* and the other programs from the old Linux-like implementation are kept for now.
 
 The manual is in the system: `man intro`, then `man N intro` for each section. The sections are 1 programs, 2 system calls and the C library, 3 devices, 4 file servers, 5 the protocol, 6 file formats, 7 conventions and 8 daemons. *lookman* searches the manual.
 
